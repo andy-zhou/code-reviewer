@@ -13,7 +13,7 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
 export const description =
-	'Review the orb’s changes in Prologue: starts the Prologue web UI in the Portal pane and turns “Send to Amp” into a thread message for the prologue-review skill.'
+	'Review the orb’s changes in Code Review: starts the Code Review web UI in the Portal pane and turns “Send to Amp” into a thread message for the prologue-review skill.'
 
 const GITHUB_REPO = 'andy-zhou/code-reviewer'
 const ASSET = 'prologue-web-x86_64-linux.tar.gz'
@@ -24,7 +24,7 @@ const START_COMMAND = 'start-review'
  * running plugin's version with the one its release was built from and offers an update.
  * CI fails a change under amp-plugin/prologue that leaves it unchanged.
  */
-const PLUGIN_VERSION = 5
+const PLUGIN_VERSION = 6
 /**
  * Release tags the plugin installs: v* releases, plus the rolling main-<sha> builds of every
  * push to main when PROLOGUE_CHANNEL=main.
@@ -95,7 +95,7 @@ function formatCommentIds(ids: number[]): string {
 
 /** Mirrors PLUGIN_UPDATE_MESSAGE in prologue-server's amp.rs exactly; keep them in step. */
 const PLUGIN_UPDATE_MESSAGE =
-	'Update my Prologue Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `prologue` directory with `amp-plugin/prologue` from the main branch of https://github.com/andy-zhou/code-reviewer, commit, and push. Then reload plugins.'
+	'Update my Prologue Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `code-review` directory with `amp-plugin/prologue` from the main branch of https://github.com/andy-zhou/code-reviewer, commit, and push. Then reload plugins.'
 
 function reviewMessage(ids: number[], count: number, repo?: string): string {
 	const noun = count === 1 ? 'open review comment' : 'open review comments'
@@ -309,7 +309,7 @@ export default async function (amp: PluginAPI) {
 		if (job) return job
 		const current: BundleJob = { promise: Promise.resolve({ error: '' }), onDownload: new Set() }
 		current.promise = resolveBundle(current)
-			.catch((error): BundleResult => ({ error: `Couldn’t get Prologue: ${error instanceof Error ? error.message : error}` }))
+			.catch((error): BundleResult => ({ error: `Couldn’t get Code Review: ${error instanceof Error ? error.message : error}` }))
 			.then(async (result) => {
 				if ('bundle' in result) await linkCli(result.bundle.cli).catch(() => {})
 				return result
@@ -324,7 +324,7 @@ export default async function (amp: PluginAPI) {
 	/** Find the newest release with the web asset and make sure it is extracted in the cache. Never notifies. */
 	async function resolveBundle(current: BundleJob): Promise<BundleResult> {
 		if (process.platform !== 'linux' || process.arch !== 'x64') {
-			return { error: `Prologue’s web release is built for x86_64 Linux only, not ${process.platform}/${process.arch}.` }
+			return { error: `Code Review’s web release is built for x86_64 Linux only, not ${process.platform}/${process.arch}.` }
 		}
 
 		const { release, errors } = await lookupRelease()
@@ -337,13 +337,13 @@ export default async function (amp: PluginAPI) {
 					return {
 						bundle: cached,
 						downloaded: false,
-						notice: `Couldn’t check GitHub for a newer Prologue build (${why}), so this uses the cached build ${cached.label}. It may be out of date.`,
+						notice: `Couldn’t check GitHub for a newer Code Review build (${why}), so this uses the cached build ${cached.label}. It may be out of date.`,
 					}
 				}
-				return { error: `Couldn’t check github.com/${GITHUB_REPO} for Prologue’s web release (${why}), and none is cached yet. Try again in a minute.` }
+				return { error: `Couldn’t check github.com/${GITHUB_REPO} for Code Review’s web release (${why}), and none is cached yet. Try again in a minute.` }
 			}
 			if (cached) return { bundle: cached, downloaded: false }
-			return { error: `Prologue’s web release isn’t published yet: no release on github.com/${GITHUB_REPO} has ${ASSET}. Start Review will work once it is.` }
+			return { error: `Code Review’s web release isn’t published yet: no release on github.com/${GITHUB_REPO} has ${ASSET}. Start Review will work once it is.` }
 		}
 
 		const dir = join(cacheDir, 'releases', release.tag)
@@ -386,14 +386,14 @@ export default async function (amp: PluginAPI) {
 			await rename(staging, dir)
 		} catch (error) {
 			await rm(staging, { recursive: true, force: true })
-			const why = `Couldn’t download Prologue ${release.tag}: ${error instanceof Error ? error.message : error}`
+			const why = `Couldn’t download Code Review ${release.tag}: ${error instanceof Error ? error.message : error}`
 			const fallback = await newestCachedBundle()
 			if (fallback) return { bundle: fallback, downloaded: false, notice: `${why}. Using the cached build ${fallback.label} instead.` }
 			return { error: why }
 		}
 		const bundle = await findBundle(dir, release.tag)
 		log(`downloaded ${release.tag}`)
-		return bundle ? { bundle, downloaded: true } : { error: `Prologue ${release.tag} is missing files after extracting.` }
+		return bundle ? { bundle, downloaded: true } : { error: `Code Review ${release.tag} is missing files after extracting.` }
 	}
 
 	/**
@@ -405,7 +405,7 @@ export default async function (amp: PluginAPI) {
 		const current = bundleJob()
 		let announced: Promise<void> | undefined
 		const announce = (tag: string) => {
-			announced ??= ui.notify(`Downloading Prologue ${tag}… The review opens when it’s ready.`).catch(() => {})
+			announced ??= ui.notify(`Downloading Code Review ${tag}… The review opens when it’s ready.`).catch(() => {})
 		}
 		if (current.downloading) announce(current.downloading)
 		else current.onDownload.add(announce)
@@ -417,7 +417,7 @@ export default async function (amp: PluginAPI) {
 			return {}
 		}
 		if (result.notice) await ui.notify(result.notice)
-		else if (announced) await ui.notify(`Prologue ${result.bundle.label} downloaded.`)
+		else if (announced) await ui.notify(`Code Review ${result.bundle.label} downloaded.`)
 		return { bundle: result.bundle, notice: result.notice }
 	}
 
@@ -488,7 +488,7 @@ export default async function (amp: PluginAPI) {
 			await ui.notify(`No git repository found in ${workspaceRoot}.`)
 			return undefined
 		}
-		return ui.select({ title: 'Prologue: Which repository?', message: 'Review the changes in:', options: repos })
+		return ui.select({ title: 'Code Review: Which repository?', message: 'Review the changes in:', options: repos })
 	}
 
 	/** `owner/name` from the origin remote, or the path for repos without one. */
@@ -510,8 +510,8 @@ export default async function (amp: PluginAPI) {
 
 	async function askBase(ui: PluginUI, repo: string, key: string, current?: string): Promise<string | undefined> {
 		const base = await ui.input({
-			title: `Prologue: Base for ${key}`,
-			helpText: 'Prologue reviews the changes on this branch since this ref. It is remembered for this project.',
+			title: `Code Review: Base for ${key}`,
+			helpText: 'Code Review reviews the changes on this branch since this ref. It is remembered for this project.',
 			initialValue: current ?? (await suggestBase(repo)),
 			submitButtonText: 'Review',
 		})
@@ -534,13 +534,13 @@ export default async function (amp: PluginAPI) {
 			}
 		}
 		if (!(await resolves())) {
-			await ui.notify(`Base ref ${base} doesn’t exist in ${repo}. Run “Prologue: Set Base Ref” to change it.`)
+			await ui.notify(`Base ref ${base} doesn’t exist in ${repo}. Run “Code Review: Set Base Ref” to change it.`)
 			return false
 		}
 		if ((await git(repo, 'merge-base', 'HEAD', base)).code !== 0) {
 			const shallow = (await git(repo, 'rev-parse', '--is-shallow-repository')).stdout.trim() === 'true'
 			if (shallow) {
-				await ui.notify('Fetching full history so Prologue can find where this branch started…')
+				await ui.notify('Fetching full history so Code Review can find where this branch started…')
 				await run('git', ['-C', repo, 'fetch', '--quiet', '--unshallow'], undefined, 600_000)
 			}
 		}
@@ -629,21 +629,21 @@ export default async function (amp: PluginAPI) {
 		await writeFile(script, lines.join('\n'), { mode: 0o700 })
 		await chmod(script, 0o700)
 
-		await ui?.notify(`Starting Prologue (${bundle.label}) for ${repo} against ${base}…`)
+		await ui?.notify(`Starting Code Review (${bundle.label}) for ${repo} against ${base}…`)
 		const started = await service(
 			'start',
 			'--command', `exec ${shellQuote(script)}`,
 			'--cwd', repo,
 			'--portal',
-			'--title', 'Prologue',
+			'--title', 'Code Review',
 			'--description', `Review of ${repo} against ${base}`,
 		)
 		const url = started.stdout.match(/https?:\/\/\S+/g)?.pop()
 		if (started.code !== 0 || !url) {
 			const logs = await service('logs')
 			const tail = (logs.stdout || started.stderr || started.stdout).trim().split('\n').slice(-5).join('\n')
-			if (ui) await ui.notify(`Prologue didn’t start.\n${tail}`)
-			else log(`Prologue didn’t start: ${tail}`)
+			if (ui) await ui.notify(`Code Review didn’t start.\n${tail}`)
+			else log(`Code Review didn’t start: ${tail}`)
 			return undefined
 		}
 		await excludePortalManifest().catch(() => {})
@@ -659,7 +659,7 @@ export default async function (amp: PluginAPI) {
 			log(`opened portal ${url}`)
 		} catch (error) {
 			log(`open-portal failed: ${error}`)
-			await ui.notify(`Prologue is running at ${url}, but the Portal pane didn’t open. Open it from the Portal tab.`)
+			await ui.notify(`Code Review is running at ${url}, but the Portal pane didn’t open. Open it from the Portal tab.`)
 		}
 	}
 
@@ -685,13 +685,13 @@ export default async function (amp: PluginAPI) {
 		}
 
 		const { bundle, notice } = await getBundle(ui)
-		if (!bundle) return 'Prologue’s web bundle isn’t available (see the notification).'
+		if (!bundle) return 'Code Review’s web bundle isn’t available (see the notification).'
 		if (!(await prepareBase(ui, repo, base))) return `Base ref ${base} is not available.`
 
 		const url = await startServer(ui, repo, base, bundle)
-		if (!url) return 'Prologue failed to start; see `amp orb service logs prologue`.'
+		if (!url) return 'Code Review failed to start; see `amp orb service logs prologue`.'
 		await openPortal(ui, url)
-		return `${notice ? `${notice}\n` : ''}Prologue ${bundle.label} is reviewing ${repo} against ${base} at ${url} (opened in the Portal pane).`
+		return `${notice ? `${notice}\n` : ''}Code Review ${bundle.label} is reviewing ${repo} against ${base} at ${url} (opened in the Portal pane).`
 	}
 
 	// ── Commands, quick action, and a tool for the agent ──
@@ -700,8 +700,8 @@ export default async function (amp: PluginAPI) {
 		START_COMMAND,
 		{
 			title: 'Start Review',
-			category: 'Prologue',
-			description: 'Open Prologue in the Portal pane to review this orb’s changes.',
+			category: 'Code Review',
+			description: 'Open Code Review in the Portal pane to review this orb’s changes.',
 		},
 		async (ctx) => {
 			await startReview(ctx.ui)
@@ -712,8 +712,8 @@ export default async function (amp: PluginAPI) {
 		'set-base',
 		{
 			title: 'Set Base Ref',
-			category: 'Prologue',
-			description: 'Change the base ref Prologue reviews against for this project, then reopen it.',
+			category: 'Code Review',
+			description: 'Change the base ref Code Review reviews against for this project, then reopen it.',
 		},
 		async (ctx) => {
 			await startReview(ctx.ui, { askBase: true })
@@ -722,9 +722,9 @@ export default async function (amp: PluginAPI) {
 
 	amp.registerTool({
 		name: 'prologue_start_review',
-		title: 'Start Prologue review',
+		title: 'Start Code Review',
 		description:
-			'Start (or reuse) the Prologue code review web UI for this orb’s repository and open it in the user’s Portal pane. Use when the user asks to review changes in Prologue.',
+			'Start (or reuse) the Code Review web UI for this orb’s repository and open it in the user’s Portal pane. Use when the user asks to review changes in Code Review.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -807,20 +807,20 @@ export default async function (amp: PluginAPI) {
 						startActions.set(
 							id,
 							amp.threads.get(id).createQuickAction({
-								text: 'Prologue Review',
+								text: 'Code Review',
 								icon: 'eye',
 								action: 'run-command',
 								args: { command: START_COMMAND },
 							}),
 						)
-						log(`changes found: showing Prologue Review in ${id}`)
+						log(`changes found: showing Code Review in ${id}`)
 					} catch (error) {
 						log(`couldn’t show the quick action: ${error}`)
 					}
 				} else if (!changed && action) {
 					action.unsubscribe()
 					startActions.set(id, undefined)
-					log(`no changes: hid Prologue Review in ${id}`)
+					log(`no changes: hid Code Review in ${id}`)
 				}
 			}
 			if (changed) prefetch()

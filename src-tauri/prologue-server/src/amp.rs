@@ -166,7 +166,7 @@ pub fn latest_plugin_version() -> u32 {
 /// in step.
 pub const PLUGIN_UPDATE_MESSAGE: &str =
     "Update my Prologue Amp plugin to the latest version: clone the plugin repository it is \
-     installed in (my personal plugins, unless it is a workspace plugin), replace its `prologue` \
+     installed in (my personal plugins, unless it is a workspace plugin), replace its `code-review` \
      directory with `amp-plugin/prologue` from the main branch of \
      https://github.com/andy-zhou/code-reviewer, commit, and push. Then reload plugins.";
 
