@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path'
 export const description =
 	'Review the orb’s changes in Prologue: starts the Prologue web UI in the Portal pane and turns “Send to Amp” into a thread message for the prologue-review skill.'
 
-const GITHUB_REPO = 'skylerkatz/prologue'
+const GITHUB_REPO = 'andy-zhou/code-reviewer'
 const ASSET = 'prologue-web-x86_64-linux.tar.gz'
 const SERVICE = 'prologue'
 const START_COMMAND = 'start-review'
@@ -24,7 +24,7 @@ const START_COMMAND = 'start-review'
  * running plugin's version with the one its release was built from and offers an update.
  * CI fails a change under amp-plugin/prologue that leaves it unchanged.
  */
-const PLUGIN_VERSION = 4
+const PLUGIN_VERSION = 5
 /**
  * Release tags the plugin installs: v* releases, plus the rolling main-<sha> builds of every
  * push to main when PROLOGUE_CHANNEL=main.
@@ -95,7 +95,7 @@ function formatCommentIds(ids: number[]): string {
 
 /** Mirrors PLUGIN_UPDATE_MESSAGE in prologue-server's amp.rs exactly; keep them in step. */
 const PLUGIN_UPDATE_MESSAGE =
-	'Update my Prologue Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `prologue` directory with `amp-plugin/prologue` from the main branch of https://github.com/skylerkatz/prologue, commit, and push. Then reload plugins.'
+	'Update my Prologue Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `prologue` directory with `amp-plugin/prologue` from the main branch of https://github.com/andy-zhou/code-reviewer, commit, and push. Then reload plugins.'
 
 function reviewMessage(ids: number[], count: number, repo?: string): string {
 	const noun = count === 1 ? 'open review comment' : 'open review comments'
