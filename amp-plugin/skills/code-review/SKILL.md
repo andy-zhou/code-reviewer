@@ -1,19 +1,19 @@
 ---
-name: prologue-review
+name: code-review
 description: Works through open Prologue code review comments with the prologue CLI. Read each comment, change the code or answer it, and reply on the comment. Use when the user sends review comments from Prologue ("Send to Amp"), or asks you to address, answer, or reply to Prologue review comments.
 ---
 
 # Working through Prologue review comments
 
 Prologue is the user's code review app. In an orb it runs as the `prologue` service in the
-Portal pane. The reviewer leaves comments there, and you answer them with the `prologue` CLI.
-Replies show up live in the reviewer's browser.
+Portal pane's Code Review tab. The reviewer leaves comments there, and you answer them with the
+`prologue` CLI. Replies show up live in the reviewer's browser.
 
 ## Where to run the CLI
 
 Run `prologue` from inside the reviewed repository. The CLI picks the review from the current
 checkout's repository and branch, so no review id is needed. If the message names a repository
-path, `cd` there first. The CLI is on PATH (`~/.local/bin/prologue`, set up by "Prologue: Start
+path, `cd` there first. The CLI is on PATH (`~/.local/bin/prologue`, set up by "Code Review: Start
 Review"). If it is missing, ask the user to run Start Review.
 
 Run every reply command with `PROLOGUE_AUTHOR=amp` set, so the app shows your replies as the

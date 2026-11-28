@@ -141,7 +141,7 @@ pub fn handoff_message(repo: &str, comment_ids: &[i64]) -> String {
     };
     format!(
         "You have {} open review comments in Prologue ({range}) for {repo}. Use the \
-         prologue-review skill to work through them, reply to each with the prologue CLI, \
+         code-review skill to work through them, reply to each with the prologue CLI, \
          then give me a short summary.",
         comment_ids.len()
     )
@@ -168,7 +168,10 @@ pub const PLUGIN_UPDATE_MESSAGE: &str =
     "Update my Prologue Amp plugin to the latest version: clone the plugin repository it is \
      installed in (my personal plugins, unless it is a workspace plugin), replace its `code-review` \
      directory with `amp-plugin/prologue` from the main branch of \
-     https://github.com/andy-zhou/code-reviewer, commit, and push. Then reload plugins.";
+     https://github.com/andy-zhou/code-reviewer, commit, and push. Then do the same for my \
+     personal skills: replace their `code-review` directory with \
+     `amp-plugin/skills/code-review` from the same branch, commit, and push. Then reload \
+     plugins and skills.";
 
 impl AmpSink {
     /// Ask the plugin to add [`PLUGIN_UPDATE_MESSAGE`] to the thread. The
@@ -295,7 +298,7 @@ mod tests {
         assert_eq!(
             handoff_message("/work/app", &[1, 2, 3]),
             "You have 3 open review comments in Prologue (C1–C3) for /work/app. Use the \
-             prologue-review skill to work through them, reply to each with the prologue CLI, \
+             code-review skill to work through them, reply to each with the prologue CLI, \
              then give me a short summary."
         );
         assert!(handoff_message("/r", &[7]).starts_with("You have 1 open review comments in Prologue (C7) for /r."));

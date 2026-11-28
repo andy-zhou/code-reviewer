@@ -13,18 +13,19 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
 export const description =
-	'Review the orb’s changes in Code Review: starts the Code Review web UI in the Portal pane and turns “Send to Amp” into a thread message for the prologue-review skill.'
+	'Review the orb’s changes in Code Review: starts the Code Review web UI in the Portal pane and turns “Send to Amp” into a thread message for the code-review skill.'
 
 const GITHUB_REPO = 'andy-zhou/code-reviewer'
 const ASSET = 'prologue-web-x86_64-linux.tar.gz'
 const SERVICE = 'prologue'
 const START_COMMAND = 'start-review'
 /**
- * Bump on every change to this plugin, including its skill: prologue-server compares the
+ * Bump on every change to this plugin, including its skill in amp-plugin/skills/code-review
+ * (installed as a personal skill, not bundled): prologue-server compares the
  * running plugin's version with the one its release was built from and offers an update.
- * CI fails a change under amp-plugin/prologue that leaves it unchanged.
+ * CI fails a change under either directory that leaves it unchanged.
  */
-const PLUGIN_VERSION = 6
+const PLUGIN_VERSION = 7
 /**
  * Release tags the plugin installs: v* releases, plus the rolling main-<sha> builds of every
  * push to main when PROLOGUE_CHANNEL=main.
@@ -95,14 +96,14 @@ function formatCommentIds(ids: number[]): string {
 
 /** Mirrors PLUGIN_UPDATE_MESSAGE in prologue-server's amp.rs exactly; keep them in step. */
 const PLUGIN_UPDATE_MESSAGE =
-	'Update my Prologue Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `code-review` directory with `amp-plugin/prologue` from the main branch of https://github.com/andy-zhou/code-reviewer, commit, and push. Then reload plugins.'
+	'Update my Prologue Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `code-review` directory with `amp-plugin/prologue` from the main branch of https://github.com/andy-zhou/code-reviewer, commit, and push. Then do the same for my personal skills: replace their `code-review` directory with `amp-plugin/skills/code-review` from the same branch, commit, and push. Then reload plugins and skills.'
 
 function reviewMessage(ids: number[], count: number, repo?: string): string {
 	const noun = count === 1 ? 'open review comment' : 'open review comments'
 	const list = ids.length ? ` (${formatCommentIds(ids)})` : ''
 	const where = repo ? ` for ${repo}` : ''
 	const each = count === 1 ? 'reply to it' : 'reply to each'
-	return `You have ${count} ${noun} in Prologue${list}${where}. Use the prologue-review skill to work through them, ${each} with the prologue CLI, then give me a short summary.`
+	return `You have ${count} ${noun} in Prologue${list}${where}. Use the code-review skill to work through them, ${each} with the prologue CLI, then give me a short summary.`
 }
 
 export default async function (amp: PluginAPI) {
@@ -110,8 +111,6 @@ export default async function (amp: PluginAPI) {
 	if (!process.env.AMP_ORB) {
 		return
 	}
-
-	await amp.registerSkill({ path: 'skills/prologue-review' })
 
 	const cacheDir = amp.system.cacheDirectory
 	const settingsPath = join(cacheDir, 'settings.json')

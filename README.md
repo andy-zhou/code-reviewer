@@ -21,11 +21,18 @@ The plugin only runs in orbs, and each orb starts fresh, so install it as a
 personal plugin (or, for a team, a workspace plugin):
 
 ```sh
-git clone https://github.com/skylerkatz/prologue
+git clone https://github.com/andy-zhou/code-reviewer prologue
 amp clone user-plugins my-plugins
-cp -R prologue/amp-plugin/prologue my-plugins/
-cd my-plugins && git add prologue && git commit -m "Add Prologue" && git push
+cp -R prologue/amp-plugin/prologue my-plugins/code-review
+(cd my-plugins && git add code-review && git commit -m "Add Code Review" && git push)
+amp clone user-skills my-skills
+cp -R prologue/amp-plugin/skills/code-review my-skills/
+(cd my-skills && git add code-review && git commit -m "Add code-review skill" && git push)
 ```
+
+The `code-review` skill ([`amp-plugin/skills/code-review`](amp-plugin/skills/code-review))
+is installed as a personal skill rather than bundled in the plugin, so Amp
+lists it as `code-review` instead of `<plugin>:<skill>`.
 
 Or give an Amp thread this repository's URL and ask it to add the plugin to
 your personal plugins. New threads load it automatically; in a running
@@ -42,8 +49,8 @@ thread, run `plugins: reload` from the command palette.
    `PROLOGUE_DEFAULT_BASE`, below, without asking). **Prologue: Set Base
    Ref** changes it.
 3. Comment in the Portal pane, then press **Send to Amp (N)**. The thread
-   gets a message naming the open comments, and the bundled
-   `prologue-review` skill works through them with the `prologue` CLI.
+   gets a message naming the open comments, and the
+   `code-review` skill works through them with the `prologue` CLI.
 4. Resolve comments in the review when you are satisfied. Resolving is
    always the reviewer's call; the agent only replies.
 
