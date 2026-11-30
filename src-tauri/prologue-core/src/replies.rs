@@ -1,9 +1,9 @@
 //! Replies written by an agent that cannot reach the reviews database — an
 //! agent running on a remote machine (e.g. an Amp orb). The remote prompt
 //! export asks it to finish with one shell-safe line,
-//! `code-review import-replies --base64 <replies JSON, base64>`, which the
+//! `code-reviewer import-replies --base64 <replies JSON, base64>`, which the
 //! reviewer pastes locally. The same JSON is also accepted on stdin, bare or
-//! inside a fenced ```` ```code-review-replies ```` block (the last one wins),
+//! inside a fenced ```` ```code-reviewer-replies ```` block (the last one wins),
 //! e.g. from a whole transcript.
 //!
 //! The import is all-or-nothing: every entry is validated before anything is
@@ -26,9 +26,9 @@ use crate::review::{
 };
 
 /// The fence info string that marks a replies block.
-pub const REPLIES_FENCE_INFO: &str = "code-review-replies";
+pub const REPLIES_FENCE_INFO: &str = "code-reviewer-replies";
 
-/// The JSON inside a ```` ```code-review-replies ```` fence.
+/// The JSON inside a ```` ```code-reviewer-replies ```` fence.
 #[derive(Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct RepliesBlock {
     /// The review the replies belong to, as the export prompt stated it.
@@ -68,7 +68,7 @@ impl CommentRef {
     }
 }
 
-/// The replies JSON carried by `code-review import-replies --base64 DATA`.
+/// The replies JSON carried by `code-reviewer import-replies --base64 DATA`.
 /// Base64 keeps the pasted command shell-safe whatever the replies say
 /// (quotes, backticks, `$`); whitespace from a wrapped paste is ignored.
 pub fn parse_base64_payload(data: &str) -> Result<RepliesBlock, String> {
@@ -83,7 +83,7 @@ pub fn parse_base64_payload(data: &str) -> Result<RepliesBlock, String> {
         .map_err(|e| format!("The --base64 data is not valid replies JSON: {e}"))
 }
 
-/// Find the last complete ```` ```code-review-replies ```` block in `text` and
+/// Find the last complete ```` ```code-reviewer-replies ```` block in `text` and
 /// parse it. Other fenced blocks are skipped whole, so a fence quoted inside
 /// one (a tool result, a file dump) is never mistaken for the real thing;
 /// taking the last block means a revised block in a later message wins.
@@ -419,18 +419,18 @@ Reply in a fenced block like:
 **Tool Result:**
 
 ````
-```code-review-replies
+```code-reviewer-replies
 {\"replies\": [{\"id\": \"C9\", \"body\": \"quoted inside a tool result\"}]}
 ```
 ````
 
-```code-review-replies
+```code-reviewer-replies
 {\"review\": 7, \"replies\": [{\"id\": \"C1\", \"body\": \"first draft\"}]}
 ```
 
 Revised:
 
-~~~code-review-replies
+~~~code-reviewer-replies
 {\"review\": 7, \"replies\": [{\"id\": \"C1\", \"body\": \"final\", \"sha\": \"abc1234\"}, {\"id\": 2, \"body\": \"no change\"}]}
 ~~~
 ";
@@ -445,10 +445,10 @@ Revised:
     #[test]
     fn missing_unclosed_and_malformed_blocks_are_errors() {
         let err = parse_last_replies_block("no block here").unwrap_err();
-        assert!(err.contains("No ```code-review-replies block"), "{err}");
-        let err = parse_last_replies_block("```code-review-replies\n{\"replies\": [").unwrap_err();
+        assert!(err.contains("No ```code-reviewer-replies block"), "{err}");
+        let err = parse_last_replies_block("```code-reviewer-replies\n{\"replies\": [").unwrap_err();
         assert!(err.contains("never closed"), "{err}");
-        let err = parse_last_replies_block("```code-review-replies\nnot json\n```\n").unwrap_err();
+        let err = parse_last_replies_block("```code-reviewer-replies\nnot json\n```\n").unwrap_err();
         assert!(err.contains("not valid replies JSON"), "{err}");
     }
 
@@ -521,7 +521,7 @@ Revised:
     }
 
     fn replies_json(review: i64, entries: &str) -> RepliesBlock {
-        block(&format!("```code-review-replies\n{{\"review\": {review}, \"replies\": [{entries}]}}\n```\n"))
+        block(&format!("```code-reviewer-replies\n{{\"review\": {review}, \"replies\": [{entries}]}}\n```\n"))
     }
 
     #[test]

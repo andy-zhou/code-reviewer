@@ -52,7 +52,7 @@ pub fn open_reviews_db_for_write(path: &Path) -> Result<Connection, String> {
 fn ensure_exists(path: &Path) -> Result<(), String> {
     if !path.is_file() {
         return Err(format!(
-            "No reviews database at {} — launch Code Review (or code-review-server) once to create it.",
+            "No reviews database at {} — launch Code Reviewer (or code-reviewer-server) once to create it.",
             path.display()
         ));
     }
@@ -74,7 +74,7 @@ fn check_readable_version(conn: &Connection, path: &Path) -> Result<(), String> 
         )
         .map_err(db_err)?;
     if has_migrations == 0 {
-        return Err(format!("{} is not a Code Review database", path.display()));
+        return Err(format!("{} is not a Code Reviewer database", path.display()));
     }
     let version: i64 = conn
         .query_row("SELECT COALESCE(MAX(version), 0) FROM schema_migrations", [], |r| r.get(0))
@@ -82,13 +82,13 @@ fn check_readable_version(conn: &Connection, path: &Path) -> Result<(), String> 
     if version > SCHEMA_VERSION {
         return Err(format!(
             "This reviews database is newer than this build (database schema v{version}, \
-             this build knows v{SCHEMA_VERSION}) — update Code Review or rebuild code-review"
+             this build knows v{SCHEMA_VERSION}) — update Code Reviewer or rebuild code-reviewer"
         ));
     }
     if version < SCHEMA_VERSION {
         return Err(format!(
             "This reviews database has an older schema (v{version}; this build reads \
-             v{SCHEMA_VERSION}) — launch Code Review once to migrate it"
+             v{SCHEMA_VERSION}) — launch Code Reviewer once to migrate it"
         ));
     }
     // Shared with core's seatbelt: a file carrying views or triggers is
@@ -148,7 +148,7 @@ mod tests {
             conn.execute("INSERT INTO schema_migrations (version) VALUES (999)", []).unwrap();
         }
         let err = open_reviews_db_for_write(&path).unwrap_err();
-        assert!(err.contains("rebuild code-review"), "{err}");
+        assert!(err.contains("rebuild code-reviewer"), "{err}");
     }
 
     #[test]
@@ -161,7 +161,7 @@ mod tests {
         }
 
         let err = open_reviews_db(&path).unwrap_err();
-        assert!(err.contains("rebuild code-review"), "{err}");
+        assert!(err.contains("rebuild code-reviewer"), "{err}");
         assert!(err.contains("v999"), "{err}");
     }
 
@@ -190,7 +190,7 @@ mod tests {
         // wanted to look at (it may belong to an older app version).
         let err = open_reviews_db(&path).unwrap_err();
         assert!(err.contains("older schema"), "{err}");
-        assert!(err.contains("launch Code Review"), "{err}");
+        assert!(err.contains("launch Code Reviewer"), "{err}");
 
         // The refused file was not touched: still v1.
         let conn = Connection::open(&path).unwrap();
@@ -227,7 +227,7 @@ mod tests {
         }
 
         let err = open_reviews_db(&path).unwrap_err();
-        assert!(err.contains("not a Code Review database"), "{err}");
+        assert!(err.contains("not a Code Reviewer database"), "{err}");
     }
 
     /// The read connection gets the same session hardening as the write
@@ -260,6 +260,6 @@ mod tests {
             conn.execute_batch("CREATE TABLE users (id INTEGER PRIMARY KEY);").unwrap();
         }
         let err = open_reviews_db(&foreign).unwrap_err();
-        assert!(err.contains("not a Code Review database"), "{err}");
+        assert!(err.contains("not a Code Reviewer database"), "{err}");
     }
 }

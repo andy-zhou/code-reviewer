@@ -17,8 +17,8 @@ pub enum ExportFormat {
     PromptMarkdown,
     PromptJson,
     /// The prompt for an agent that cannot reach this machine (e.g. an Amp
-    /// orb): instead of running `code-review reply`, it ends with a
-    /// `code-review-replies` block that `code-review import-replies` posts.
+    /// orb): instead of running `code-reviewer reply`, it ends with a
+    /// `code-reviewer-replies` block that `code-reviewer import-replies` posts.
     RemotePromptMarkdown,
     RemotePromptJson,
 }
@@ -356,14 +356,14 @@ fn render_json(data: &ExportData) -> Result<String, String> {
 /// Where the remote prompt has the agent write its replies JSON: outside
 /// any checkout, so tools that sync the agent's working tree (Amp's live
 /// sync) never carry it back, and it can't be committed by accident.
-const REMOTE_REPLIES_FILE: &str = "/tmp/code-review-replies.json";
+const REMOTE_REPLIES_FILE: &str = "/tmp/code-reviewer-replies.json";
 
 /// How the agent reports back what it did per thread.
 #[derive(Clone, Copy)]
 enum ReplyChannel {
-    /// It runs `code-review reply` itself — same machine as the database.
+    /// It runs `code-reviewer reply` itself — same machine as the database.
     Cli,
-    /// It can't reach the database, so it ends with a `code-review-replies`
+    /// It can't reach the database, so it ends with a `code-reviewer-replies`
     /// block for the reviewer to import.
     Block,
 }
@@ -371,9 +371,9 @@ enum ReplyChannel {
 fn reply_instructions(data: &ExportData, channel: ReplyChannel) -> String {
     match channel {
         ReplyChannel::Cli => "As you address each comment, record what you did by replying to its \
-             thread with the `code-review` CLI:\n\n\
-             - code-review reply C12 --body \"extracted the duplicated query into a helper\"\n\
-             - code-review reply C13 --body \"no change needed: the null case is already handled upstream\"\n\n\
+             thread with the `code-reviewer` CLI:\n\n\
+             - code-reviewer reply C12 --body \"extracted the duplicated query into a helper\"\n\
+             - code-reviewer reply C13 --body \"no change needed: the null case is already handled upstream\"\n\n\
              Reply to every top-level comment ID exactly once, as you finish it — including \
              comments that need no change (say why). Your replies land in the review app \
              directly and carry the head SHA at reply time. Resolving or dismissing threads is \
@@ -381,7 +381,7 @@ fn reply_instructions(data: &ExportData, channel: ReplyChannel) -> String {
             .to_owned(),
         ReplyChannel::Block => format!(
             "The review app is not reachable from where you are running, so do not run any \
-             `code-review` command. Instead, once every comment is addressed and your changes are \
+             `code-reviewer` command. Instead, once every comment is addressed and your changes are \
              committed, hand the reviewer ONE terminal command that records your replies:\n\n\
              1. Write the replies as JSON to {file} (outside the repository, so it never \
              syncs or gets committed), in this shape:\n\n\
@@ -397,7 +397,7 @@ fn reply_instructions(data: &ExportData, channel: ReplyChannel) -> String {
              nothing for that comment.\n\n\
              2. Build the command with your shell, never by hand, so the encoding is exact:\n\n\
              ```sh\n\
-             printf 'code-review import-replies --base64 %s\\n' \"$(base64 < {file} | tr -d '\\n')\"\n\
+             printf 'code-reviewer import-replies --base64 %s\\n' \"$(base64 < {file} | tr -d '\\n')\"\n\
              ```\n\n\
              3. Your final message must be ONLY that command's one line of output, in a ```sh \
              code block — no other text. The reviewer pastes it into a terminal on their own \
@@ -835,12 +835,12 @@ why delete this file?
         assert!(prompt_md.contains("removed or replaced code"));
         assert!(prompt_md.contains("marked orphaned"));
         assert!(
-            prompt_md.contains("replying to its thread with the `code-review` CLI"),
+            prompt_md.contains("replying to its thread with the `code-reviewer` CLI"),
             "{prompt_md}"
         );
         assert!(prompt_md.contains("Reply to every top-level comment ID exactly once"));
         assert!(prompt_md
-            .contains("- code-review reply C12 --body \"extracted the duplicated query into a helper\""));
+            .contains("- code-reviewer reply C12 --body \"extracted the duplicated query into a helper\""));
         assert!(prompt_md.contains("never yours"));
         assert!(!prompt_md.contains("checklist"), "the checklist instruction must be gone");
         assert!(prompt_md.ends_with(&markdown), "prompt must embed the markdown payload verbatim");
@@ -867,13 +867,13 @@ why delete this file?
             export(&conn, &fixture, review_id, ExportFormat::RemotePromptMarkdown).unwrap();
         assert!(remote.starts_with("You are addressing code review comments"), "{remote}");
         assert!(remote.contains("locate the target by matching the anchor text"));
-        assert!(remote.contains("do not run any `code-review` command"), "{remote}");
-        assert!(!remote.contains("code-review reply C12"), "{remote}");
+        assert!(remote.contains("do not run any `code-reviewer` command"), "{remote}");
+        assert!(!remote.contains("code-reviewer reply C12"), "{remote}");
         assert!(
-            remote.contains("printf 'code-review import-replies --base64 %s\\n'"),
+            remote.contains("printf 'code-reviewer import-replies --base64 %s\\n'"),
             "{remote}"
         );
-        assert!(remote.contains("base64 < /tmp/code-review-replies.json | tr -d '\\n'"), "{remote}");
+        assert!(remote.contains("base64 < /tmp/code-reviewer-replies.json | tr -d '\\n'"), "{remote}");
         assert!(remote.contains("ONLY that command's one line of output"), "{remote}");
         assert!(remote.contains(&format!("{{\"review\": {review_id}, \"replies\": [")), "{remote}");
         assert!(remote.contains(&format!("keep \"review\": {review_id}")), "{remote}");
@@ -883,12 +883,12 @@ why delete this file?
         // The example is fenced as json, so importing the prompt itself finds
         // no replies block — only the agent's answer can supply one.
         let err = crate::replies::parse_last_replies_block(&remote).unwrap_err();
-        assert!(err.contains("No ```code-review-replies block"), "{err}");
+        assert!(err.contains("No ```code-reviewer-replies block"), "{err}");
 
         let json = export(&conn, &fixture, review_id, ExportFormat::Json).unwrap();
         let remote_json =
             export(&conn, &fixture, review_id, ExportFormat::RemotePromptJson).unwrap();
-        assert!(remote_json.contains("do not run any `code-review` command"));
+        assert!(remote_json.contains("do not run any `code-reviewer` command"));
         assert!(remote_json.contains(&format!("```json\n{json}\n```")), "{remote_json}");
     }
 

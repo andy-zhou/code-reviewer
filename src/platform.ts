@@ -29,7 +29,7 @@ export async function pickDirectory(
     return typeof selected === "string" ? selected : null;
   }
   const typed = window.prompt(
-    `${title} (a path on the Code Review server)`,
+    `${title} (a path on the Code Reviewer server)`,
     suggestion,
   );
   return typed?.trim() ? typed.trim() : null;
@@ -77,7 +77,7 @@ export function writeClipboard(text: string): Promise<void> {
 export async function deliverExport(
   text: string,
   label: string,
-  fileStem = "code-review",
+  fileStem = "code-reviewer",
 ): Promise<string> {
   try {
     await writeClipboard(text);

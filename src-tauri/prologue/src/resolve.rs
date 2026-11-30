@@ -122,8 +122,8 @@ pub fn resolve_review(conn: &Connection, arg: Option<&str>, cwd: &Path) -> Resul
                 .collect();
             if matches.is_empty() {
                 return Err(format!(
-                    "No active review for {}@{branch} — open one in Code Review, \
-                     or pass a review id (see `code-review reviews`)",
+                    "No active review for {}@{branch} — open one in Code Reviewer, \
+                     or pass a review id (see `code-reviewer reviews`)",
                     workdir.display()
                 ));
             }
@@ -144,7 +144,7 @@ fn pick_one(mut matches: Vec<Review>, wanted: &str) -> Result<Review, String> {
         matches = active;
     }
     match matches.len() {
-        0 => Err(format!("No review matches {wanted} (see `code-review reviews --all --archived`)")),
+        0 => Err(format!("No review matches {wanted} (see `code-reviewer reviews --all --archived`)")),
         1 => Ok(matches.into_iter().next().unwrap()),
         _ => {
             let ids: Vec<String> = matches
@@ -238,7 +238,7 @@ mod tests {
         assert_eq!(resolve_review(&conn, Some(&by_name), cwd).unwrap().id, review.id);
 
         let err = resolve_review(&conn, Some("no-such-repo@main"), cwd).unwrap_err();
-        assert!(err.contains("`code-review reviews --all --archived`"), "{err}");
+        assert!(err.contains("`code-reviewer reviews --all --archived`"), "{err}");
     }
 
     #[test]

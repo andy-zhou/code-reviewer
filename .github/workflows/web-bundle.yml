@@ -1,7 +1,7 @@
-# Builds the Linux web-mode bundle, code-review-web-x86_64-linux.tar.gz, and
+# Builds the Linux web-mode bundle, code-reviewer-web-x86_64-linux.tar.gz, and
 # uploads it as a workflow artifact of the same name. The tarball holds
-# code-review-server, the code-review CLI, and dist/ at its top level;
-# code-review-server serves the dist/ next to its binary by default.
+# code-reviewer-server, the code-reviewer CLI, and dist/ at its top level;
+# code-reviewer-server serves the dist/ next to its binary by default.
 #
 # Called by ci.yml (every main push and PR) and release-web.yml (v* tags);
 # the callers decide where the bundle is published.
@@ -21,7 +21,7 @@ jobs:
     # including Debian 12 orbs.
     runs-on: ubuntu-22.04
     env:
-      ASSET: code-review-web-x86_64-linux.tar.gz
+      ASSET: code-reviewer-web-x86_64-linux.tar.gz
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,7 +46,7 @@ jobs:
 
       # Only these two packages: neither depends on Tauri, so no webkit/gtk.
       # Cargo builds them as prologue-server and prologue (the crate names the
-      # Mac app shares); the bundle ships them as code-review-server and code-review.
+      # Mac app shares); the bundle ships them as code-reviewer-server and code-reviewer.
       - name: Build the server and the CLI
         working-directory: src-tauri
         run: cargo build --release --locked -p prologue-server -p prologue
@@ -54,16 +54,16 @@ jobs:
       - name: Package
         run: |
           mkdir -p bundle
-          cp src-tauri/target/release/prologue-server bundle/code-review-server
-          cp src-tauri/target/release/prologue bundle/code-review
+          cp src-tauri/target/release/prologue-server bundle/code-reviewer-server
+          cp src-tauri/target/release/prologue bundle/code-reviewer
           cp -R dist bundle/dist
-          tar -C bundle -czf "$ASSET" code-review-server code-review dist
+          tar -C bundle -czf "$ASSET" code-reviewer-server code-reviewer dist
           tar -tzf "$ASSET" | head -5
 
       # Unzipped: the artifact is the tarball itself, named after it.
       - uses: actions/upload-artifact@v7
         with:
-          path: code-review-web-x86_64-linux.tar.gz
+          path: code-reviewer-web-x86_64-linux.tar.gz
           archive: false
           if-no-files-found: error
           retention-days: 14

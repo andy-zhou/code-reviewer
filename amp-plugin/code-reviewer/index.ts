@@ -13,30 +13,30 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
 export const description =
-	'Review the orb’s changes in Code Review: starts the Code Review web UI in the Portal pane and turns “Send to Amp” into a thread message for the code-review skill.'
+	'Review the orb’s changes in Code Reviewer: starts the Code Reviewer web UI in the Portal pane and turns “Send to Amp” into a thread message for the code-reviewer skill.'
 
 const GITHUB_REPO = 'andy-zhou/code-reviewer'
-const ASSET = 'code-review-web-x86_64-linux.tar.gz'
-const SERVICE = 'code-review'
+const ASSET = 'code-reviewer-web-x86_64-linux.tar.gz'
+const SERVICE = 'code-reviewer'
 const START_COMMAND = 'start-review'
 /**
- * Bump on every change to this plugin, including its skill in amp-plugin/skills/code-review
- * (installed as a personal skill, not bundled): code-review-server compares the
+ * Bump on every change to this plugin, including its skill in amp-plugin/skills/code-reviewer
+ * (installed as a personal skill, not bundled): code-reviewer-server compares the
  * running plugin's version with the one its release was built from and offers an update.
  * CI fails a change under either directory that leaves it unchanged.
  */
-const PLUGIN_VERSION = 8
+const PLUGIN_VERSION = 9
 /**
  * Release tags the plugin installs: v* releases, plus the rolling main-<sha> builds of every
- * push to main when CODE_REVIEW_CHANNEL=main.
+ * push to main when CODE_REVIEWER_CHANNEL=main.
  */
-const CHANNEL_MAIN = process.env.CODE_REVIEW_CHANNEL === 'main'
+const CHANNEL_MAIN = process.env.CODE_REVIEWER_CHANNEL === 'main'
 const wantedTag = (tag: string) => tag.startsWith('v') || (CHANNEL_MAIN && tag.startsWith('main-'))
 /**
  * Workspace default base ref, such as origin/production: used without asking when a project has
  * no remembered base, and preferred over the auto-detected candidates.
  */
-const DEFAULT_BASE = process.env.CODE_REVIEW_DEFAULT_BASE?.trim() || undefined
+const DEFAULT_BASE = process.env.CODE_REVIEWER_DEFAULT_BASE?.trim() || undefined
 
 interface Bundle {
 	server: string
@@ -96,18 +96,18 @@ function formatCommentIds(ids: number[]): string {
 
 /** Mirrors PLUGIN_UPDATE_MESSAGE in the server's amp.rs exactly; keep them in step. */
 const PLUGIN_UPDATE_MESSAGE =
-	'Update my Code Review Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `code-review` directory with `amp-plugin/code-review` from the main branch of https://github.com/andy-zhou/code-reviewer, commit, and push. Then do the same for my personal skills: replace their `code-review` directory with `amp-plugin/skills/code-review` from the same branch, commit, and push. Then reload plugins and skills.'
+	'Update my Code Reviewer Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `code-reviewer` directory with `amp-plugin/code-reviewer` from the main branch of https://github.com/andy-zhou/code-reviewer, commit, and push. Then do the same for my personal skills: replace their `code-reviewer` directory with `amp-plugin/skills/code-reviewer` from the same branch, commit, and push. Then reload plugins and skills.'
 
 function reviewMessage(ids: number[], count: number, repo?: string): string {
 	const noun = count === 1 ? 'open review comment' : 'open review comments'
 	const list = ids.length ? ` (${formatCommentIds(ids)})` : ''
 	const where = repo ? ` for ${repo}` : ''
 	const each = count === 1 ? 'reply to it' : 'reply to each'
-	return `You have ${count} ${noun} in Code Review${list}${where}. Use the code-review skill to work through them, ${each} with the code-review CLI, then give me a short summary.`
+	return `You have ${count} ${noun} in Code Reviewer${list}${where}. Use the code-reviewer skill to work through them, ${each} with the code-reviewer CLI, then give me a short summary.`
 }
 
 export default async function (amp: PluginAPI) {
-	// Code Review runs as an orb service behind a portal; elsewhere this plugin does nothing.
+	// Code Reviewer runs as an orb service behind a portal; elsewhere this plugin does nothing.
 	if (!process.env.AMP_ORB) {
 		return
 	}
@@ -120,7 +120,7 @@ export default async function (amp: PluginAPI) {
 	function log(message: string): void {
 		amp.logger.log(message)
 		void mkdir(cacheDir, { recursive: true })
-			.then(() => appendFile(join(cacheDir, 'code-review.log'), `${new Date().toISOString()} ${message}\n`))
+			.then(() => appendFile(join(cacheDir, 'code-reviewer.log'), `${new Date().toISOString()} ${message}\n`))
 			.catch(() => {})
 	}
 
@@ -149,8 +149,8 @@ export default async function (amp: PluginAPI) {
 	// ── Bundle: the latest GitHub release with the web asset, cached by tag ──
 
 	function bundleIn(dir: string, label: string): Bundle | undefined {
-		const server = join(dir, 'code-review-server')
-		const cli = join(dir, 'code-review')
+		const server = join(dir, 'code-reviewer-server')
+		const cli = join(dir, 'code-reviewer')
 		const dist = join(dir, 'dist')
 		if (existsSync(server) && existsSync(cli) && existsSync(join(dist, 'index.html'))) {
 			return { server, cli, dist, label }
@@ -214,7 +214,7 @@ export default async function (amp: PluginAPI) {
 
 	/** The REST API: exact assets and dates, but 60 requests/hour per IP without a token. */
 	async function newestFromAPI(token?: string): Promise<Release | undefined> {
-		const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'amp-code-review-plugin' }
+		const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'amp-code-reviewer-plugin' }
 		if (token) headers.Authorization = `Bearer ${token}`
 		const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=100`, {
 			headers,
@@ -248,7 +248,7 @@ export default async function (amp: PluginAPI) {
 	 */
 	async function newestFromFeed(): Promise<Release | undefined> {
 		const response = await fetch(`https://github.com/${GITHUB_REPO}/releases.atom`, {
-			headers: { 'User-Agent': 'amp-code-review-plugin' },
+			headers: { 'User-Agent': 'amp-code-reviewer-plugin' },
 			signal: AbortSignal.timeout(20_000),
 		})
 		if (!response.ok) throw new Error(`releases feed returned HTTP ${response.status}`)
@@ -308,7 +308,7 @@ export default async function (amp: PluginAPI) {
 		if (job) return job
 		const current: BundleJob = { promise: Promise.resolve({ error: '' }), onDownload: new Set() }
 		current.promise = resolveBundle(current)
-			.catch((error): BundleResult => ({ error: `Couldn’t get Code Review: ${error instanceof Error ? error.message : error}` }))
+			.catch((error): BundleResult => ({ error: `Couldn’t get Code Reviewer: ${error instanceof Error ? error.message : error}` }))
 			.then(async (result) => {
 				if ('bundle' in result) await linkCli(result.bundle.cli).catch(() => {})
 				return result
@@ -323,7 +323,7 @@ export default async function (amp: PluginAPI) {
 	/** Find the newest release with the web asset and make sure it is extracted in the cache. Never notifies. */
 	async function resolveBundle(current: BundleJob): Promise<BundleResult> {
 		if (process.platform !== 'linux' || process.arch !== 'x64') {
-			return { error: `Code Review’s web release is built for x86_64 Linux only, not ${process.platform}/${process.arch}.` }
+			return { error: `Code Reviewer’s web release is built for x86_64 Linux only, not ${process.platform}/${process.arch}.` }
 		}
 
 		const { release, errors } = await lookupRelease()
@@ -336,13 +336,13 @@ export default async function (amp: PluginAPI) {
 					return {
 						bundle: cached,
 						downloaded: false,
-						notice: `Couldn’t check GitHub for a newer Code Review build (${why}), so this uses the cached build ${cached.label}. It may be out of date.`,
+						notice: `Couldn’t check GitHub for a newer Code Reviewer build (${why}), so this uses the cached build ${cached.label}. It may be out of date.`,
 					}
 				}
-				return { error: `Couldn’t check github.com/${GITHUB_REPO} for Code Review’s web release (${why}), and none is cached yet. Try again in a minute.` }
+				return { error: `Couldn’t check github.com/${GITHUB_REPO} for Code Reviewer’s web release (${why}), and none is cached yet. Try again in a minute.` }
 			}
 			if (cached) return { bundle: cached, downloaded: false }
-			return { error: `Code Review’s web release isn’t published yet: no release on github.com/${GITHUB_REPO} has ${ASSET}. Start Review will work once it is.` }
+			return { error: `Code Reviewer’s web release isn’t published yet: no release on github.com/${GITHUB_REPO} has ${ASSET}. Start Review will work once it is.` }
 		}
 
 		const dir = join(cacheDir, 'releases', release.tag)
@@ -376,7 +376,7 @@ export default async function (amp: PluginAPI) {
 			if (untar.code !== 0) throw new Error(`tar failed: ${untar.stderr.trim()}`)
 			await rm(archive)
 			if (!(await findBundle(staging, release.tag))) {
-				throw new Error(`${ASSET} doesn’t contain code-review-server, code-review, and dist/`)
+				throw new Error(`${ASSET} doesn’t contain code-reviewer-server, code-reviewer, and dist/`)
 			}
 			await writeFile(join(staging, 'meta.json'), meta)
 			await rm(dir, { recursive: true, force: true })
@@ -385,14 +385,14 @@ export default async function (amp: PluginAPI) {
 			await rename(staging, dir)
 		} catch (error) {
 			await rm(staging, { recursive: true, force: true })
-			const why = `Couldn’t download Code Review ${release.tag}: ${error instanceof Error ? error.message : error}`
+			const why = `Couldn’t download Code Reviewer ${release.tag}: ${error instanceof Error ? error.message : error}`
 			const fallback = await newestCachedBundle()
 			if (fallback) return { bundle: fallback, downloaded: false, notice: `${why}. Using the cached build ${fallback.label} instead.` }
 			return { error: why }
 		}
 		const bundle = await findBundle(dir, release.tag)
 		log(`downloaded ${release.tag}`)
-		return bundle ? { bundle, downloaded: true } : { error: `Code Review ${release.tag} is missing files after extracting.` }
+		return bundle ? { bundle, downloaded: true } : { error: `Code Reviewer ${release.tag} is missing files after extracting.` }
 	}
 
 	/**
@@ -404,7 +404,7 @@ export default async function (amp: PluginAPI) {
 		const current = bundleJob()
 		let announced: Promise<void> | undefined
 		const announce = (tag: string) => {
-			announced ??= ui.notify(`Downloading Code Review ${tag}… The review opens when it’s ready.`).catch(() => {})
+			announced ??= ui.notify(`Downloading Code Reviewer ${tag}… The review opens when it’s ready.`).catch(() => {})
 		}
 		if (current.downloading) announce(current.downloading)
 		else current.onDownload.add(announce)
@@ -416,7 +416,7 @@ export default async function (amp: PluginAPI) {
 			return {}
 		}
 		if (result.notice) await ui.notify(result.notice)
-		else if (announced) await ui.notify(`Code Review ${result.bundle.label} downloaded.`)
+		else if (announced) await ui.notify(`Code Reviewer ${result.bundle.label} downloaded.`)
 		return { bundle: result.bundle, notice: result.notice }
 	}
 
@@ -454,10 +454,10 @@ export default async function (amp: PluginAPI) {
 		})
 	}
 
-	/** Put the CLI on PATH (~/.local/bin) so the agent can run `code-review`. Never replaces a real file. */
+	/** Put the CLI on PATH (~/.local/bin) so the agent can run `code-reviewer`. Never replaces a real file. */
 	async function linkCli(cli: string): Promise<void> {
 		const binDir = join(homedir(), '.local', 'bin')
-		const link = join(binDir, 'code-review')
+		const link = join(binDir, 'code-reviewer')
 		await mkdir(binDir, { recursive: true })
 		const existing = await lstat(link).catch(() => undefined)
 		if (existing && !existing.isSymbolicLink()) return
@@ -487,7 +487,7 @@ export default async function (amp: PluginAPI) {
 			await ui.notify(`No git repository found in ${workspaceRoot}.`)
 			return undefined
 		}
-		return ui.select({ title: 'Code Review: Which repository?', message: 'Review the changes in:', options: repos })
+		return ui.select({ title: 'Code Reviewer: Which repository?', message: 'Review the changes in:', options: repos })
 	}
 
 	/** `owner/name` from the origin remote, or the path for repos without one. */
@@ -509,8 +509,8 @@ export default async function (amp: PluginAPI) {
 
 	async function askBase(ui: PluginUI, repo: string, key: string, current?: string): Promise<string | undefined> {
 		const base = await ui.input({
-			title: `Code Review: Base for ${key}`,
-			helpText: 'Code Review reviews the changes on this branch since this ref. It is remembered for this project.',
+			title: `Code Reviewer: Base for ${key}`,
+			helpText: 'Code Reviewer reviews the changes on this branch since this ref. It is remembered for this project.',
 			initialValue: current ?? (await suggestBase(repo)),
 			submitButtonText: 'Review',
 		})
@@ -533,13 +533,13 @@ export default async function (amp: PluginAPI) {
 			}
 		}
 		if (!(await resolves())) {
-			await ui.notify(`Base ref ${base} doesn’t exist in ${repo}. Run “Code Review: Set Base Ref” to change it.`)
+			await ui.notify(`Base ref ${base} doesn’t exist in ${repo}. Run “Code Reviewer: Set Base Ref” to change it.`)
 			return false
 		}
 		if ((await git(repo, 'merge-base', 'HEAD', base)).code !== 0) {
 			const shallow = (await git(repo, 'rev-parse', '--is-shallow-repository')).stdout.trim() === 'true'
 			if (shallow) {
-				await ui.notify('Fetching full history so Code Review can find where this branch started…')
+				await ui.notify('Fetching full history so Code Reviewer can find where this branch started…')
 				await run('git', ['-C', repo, 'fetch', '--quiet', '--unshallow'], undefined, 600_000)
 			}
 		}
@@ -585,7 +585,7 @@ export default async function (amp: PluginAPI) {
 	/** Without `ui` (a background swap), progress and failures go to the log only. */
 	async function startServer(ui: PluginUI | undefined, repo: string, base: string, bundle: Bundle): Promise<string | undefined> {
 		const webhook = (await webhookURL) ?? ''
-		// The thread owner: Code Review lets them edit and delete anyone's comments. Older releases ignore it.
+		// The thread owner: Code Reviewer lets them edit and delete anyone's comments. Older releases ignore it.
 		const ownerId = amp.system.user?.id ?? ''
 		const ownerEmail = amp.system.user?.email ?? ''
 		const settings = await loadSettings()
@@ -611,15 +611,15 @@ export default async function (amp: PluginAPI) {
 
 		// The webhook URL is a credential, so it goes in a private launcher script instead of the
 		// service command line.
-		const script = join(cacheDir, 'run-code-review-server.sh')
+		const script = join(cacheDir, 'run-code-reviewer-server.sh')
 		const lines = [
 			'#!/bin/sh',
-			`export CODE_REVIEW_REPO=${shellQuote(repo)}`,
-			`export CODE_REVIEW_BASE=${shellQuote(base)}`,
-			webhook ? `export CODE_REVIEW_AMP_WEBHOOK_URL=${shellQuote(webhook)}` : 'unset CODE_REVIEW_AMP_WEBHOOK_URL',
-			ownerId ? `export CODE_REVIEW_OWNER_ID=${shellQuote(ownerId)}` : 'unset CODE_REVIEW_OWNER_ID',
-			ownerEmail ? `export CODE_REVIEW_OWNER_EMAIL=${shellQuote(ownerEmail)}` : 'unset CODE_REVIEW_OWNER_EMAIL',
-			`export CODE_REVIEW_PLUGIN_VERSION=${PLUGIN_VERSION}`,
+			`export CODE_REVIEWER_REPO=${shellQuote(repo)}`,
+			`export CODE_REVIEWER_BASE=${shellQuote(base)}`,
+			webhook ? `export CODE_REVIEWER_AMP_WEBHOOK_URL=${shellQuote(webhook)}` : 'unset CODE_REVIEWER_AMP_WEBHOOK_URL',
+			ownerId ? `export CODE_REVIEWER_OWNER_ID=${shellQuote(ownerId)}` : 'unset CODE_REVIEWER_OWNER_ID',
+			ownerEmail ? `export CODE_REVIEWER_OWNER_EMAIL=${shellQuote(ownerEmail)}` : 'unset CODE_REVIEWER_OWNER_EMAIL',
+			`export CODE_REVIEWER_PLUGIN_VERSION=${PLUGIN_VERSION}`,
 			// Loopback only: the server has no authentication of its own, and the portal reaches it there.
 			`exec ${shellQuote(bundle.server)} --host 127.0.0.1 --dist ${shellQuote(bundle.dist)}`,
 			'',
@@ -628,21 +628,21 @@ export default async function (amp: PluginAPI) {
 		await writeFile(script, lines.join('\n'), { mode: 0o700 })
 		await chmod(script, 0o700)
 
-		await ui?.notify(`Starting Code Review (${bundle.label}) for ${repo} against ${base}…`)
+		await ui?.notify(`Starting Code Reviewer (${bundle.label}) for ${repo} against ${base}…`)
 		const started = await service(
 			'start',
 			'--command', `exec ${shellQuote(script)}`,
 			'--cwd', repo,
 			'--portal',
-			'--title', 'Code Review',
+			'--title', 'Code Reviewer',
 			'--description', `Review of ${repo} against ${base}`,
 		)
 		const url = started.stdout.match(/https?:\/\/\S+/g)?.pop()
 		if (started.code !== 0 || !url) {
 			const logs = await service('logs')
 			const tail = (logs.stdout || started.stderr || started.stdout).trim().split('\n').slice(-5).join('\n')
-			if (ui) await ui.notify(`Code Review didn’t start.\n${tail}`)
-			else log(`Code Review didn’t start: ${tail}`)
+			if (ui) await ui.notify(`Code Reviewer didn’t start.\n${tail}`)
+			else log(`Code Reviewer didn’t start: ${tail}`)
 			return undefined
 		}
 		await excludePortalManifest().catch(() => {})
@@ -658,11 +658,11 @@ export default async function (amp: PluginAPI) {
 			log(`opened portal ${url}`)
 		} catch (error) {
 			log(`open-portal failed: ${error}`)
-			await ui.notify(`Code Review is running at ${url}, but the Portal pane didn’t open. Open it from the Portal tab.`)
+			await ui.notify(`Code Reviewer is running at ${url}, but the Portal pane didn’t open. Open it from the Portal tab.`)
 		}
 	}
 
-	/** Start (or reuse) the Code Review service and open it in the Portal pane. Returns a status line. */
+	/** Start (or reuse) the Code Reviewer service and open it in the Portal pane. Returns a status line. */
 	async function startReview(ui: PluginUI, options: { base?: string; askBase?: boolean } = {}): Promise<string> {
 		const repo = await findRepo(ui)
 		if (!repo) return 'No repository selected.'
@@ -684,13 +684,13 @@ export default async function (amp: PluginAPI) {
 		}
 
 		const { bundle, notice } = await getBundle(ui)
-		if (!bundle) return 'Code Review’s web bundle isn’t available (see the notification).'
+		if (!bundle) return 'Code Reviewer’s web bundle isn’t available (see the notification).'
 		if (!(await prepareBase(ui, repo, base))) return `Base ref ${base} is not available.`
 
 		const url = await startServer(ui, repo, base, bundle)
-		if (!url) return 'Code Review failed to start; see `amp orb service logs code-review`.'
+		if (!url) return 'Code Reviewer failed to start; see `amp orb service logs code-reviewer`.'
 		await openPortal(ui, url)
-		return `${notice ? `${notice}\n` : ''}Code Review ${bundle.label} is reviewing ${repo} against ${base} at ${url} (opened in the Portal pane).`
+		return `${notice ? `${notice}\n` : ''}Code Reviewer ${bundle.label} is reviewing ${repo} against ${base} at ${url} (opened in the Portal pane).`
 	}
 
 	// ── Commands, quick action, and a tool for the agent ──
@@ -699,8 +699,8 @@ export default async function (amp: PluginAPI) {
 		START_COMMAND,
 		{
 			title: 'Start Review',
-			category: 'Code Review',
-			description: 'Open Code Review in the Portal pane to review this orb’s changes.',
+			category: 'Code Reviewer',
+			description: 'Open Code Reviewer in the Portal pane to review this orb’s changes.',
 		},
 		async (ctx) => {
 			await startReview(ctx.ui)
@@ -711,8 +711,8 @@ export default async function (amp: PluginAPI) {
 		'set-base',
 		{
 			title: 'Set Base Ref',
-			category: 'Code Review',
-			description: 'Change the base ref Code Review reviews against for this project, then reopen it.',
+			category: 'Code Reviewer',
+			description: 'Change the base ref Code Reviewer reviews against for this project, then reopen it.',
 		},
 		async (ctx) => {
 			await startReview(ctx.ui, { askBase: true })
@@ -720,17 +720,17 @@ export default async function (amp: PluginAPI) {
 	)
 
 	amp.registerTool({
-		name: 'code_review_start',
-		title: 'Start Code Review',
+		name: 'code_reviewer_start',
+		title: 'Start Code Reviewer',
 		description:
-			'Start (or reuse) the Code Review web UI for this orb’s repository and open it in the user’s Portal pane. Use when the user asks to review changes in Code Review.',
+			'Start (or reuse) the Code Reviewer web UI for this orb’s repository and open it in the user’s Portal pane. Use when the user asks to review changes in Code Reviewer.',
 		inputSchema: {
 			type: 'object',
 			properties: {
 				base: {
 					type: 'string',
 					description:
-						'Base ref to review against, such as origin/main. Omit to use the remembered base for this project, else CODE_REVIEW_DEFAULT_BASE (otherwise the user is asked the first time).',
+						'Base ref to review against, such as origin/main. Omit to use the remembered base for this project, else CODE_REVIEWER_DEFAULT_BASE (otherwise the user is asked the first time).',
 				},
 			},
 		},
@@ -755,7 +755,7 @@ export default async function (amp: PluginAPI) {
 	}
 
 	/**
-	 * The remembered base, else CODE_REVIEW_DEFAULT_BASE, else origin's default branch. Local refs only;
+	 * The remembered base, else CODE_REVIEWER_DEFAULT_BASE, else origin's default branch. Local refs only;
 	 * never fetches or asks, so a base that isn't fetched yet (shallow orb checkouts often lack
 	 * origin/production) falls through to the next candidate until Start Review fetches it.
 	 */
@@ -806,20 +806,20 @@ export default async function (amp: PluginAPI) {
 						startActions.set(
 							id,
 							amp.threads.get(id).createQuickAction({
-								text: 'Code Review',
+								text: 'Code Reviewer',
 								icon: 'eye',
 								action: 'run-command',
 								args: { command: START_COMMAND },
 							}),
 						)
-						log(`changes found: showing Code Review in ${id}`)
+						log(`changes found: showing Code Reviewer in ${id}`)
 					} catch (error) {
 						log(`couldn’t show the quick action: ${error}`)
 					}
 				} else if (!changed && action) {
 					action.unsubscribe()
 					startActions.set(id, undefined)
-					log(`no changes: hid Code Review in ${id}`)
+					log(`no changes: hid Code Reviewer in ${id}`)
 				}
 			}
 			if (changed) prefetch()
@@ -874,7 +874,7 @@ export default async function (amp: PluginAPI) {
 		const entry = pending.get(thread.id)
 		const repo = entry?.repo ?? (await loadSettings()).service?.repo
 		if (!entry || !repo) return
-		const shown = await run('code-review', ['show', '--json'], repo, 30_000)
+		const shown = await run('code-reviewer', ['show', '--json'], repo, 30_000)
 		if (shown.code !== 0) return
 		try {
 			const data = JSON.parse(shown.stdout) as {
@@ -892,14 +892,14 @@ export default async function (amp: PluginAPI) {
 		}
 	}
 
-	/** The bundled CLI next to the running server, else `code-review` on PATH (linked to the bundle). */
+	/** The bundled CLI next to the running server, else `code-reviewer` on PATH (linked to the bundle). */
 	async function cliPath(): Promise<string> {
 		const server = (await loadSettings()).service?.server
-		const bundled = server ? join(dirname(server), 'code-review') : undefined
-		return bundled && existsSync(bundled) ? bundled : 'code-review'
+		const bundled = server ? join(dirname(server), 'code-reviewer') : undefined
+		return bundled && existsSync(bundled) ? bundled : 'code-reviewer'
 	}
 
-	/** Tell Code Review the message landed, so it stops reverting the sent comments. */
+	/** Tell Code Reviewer the message landed, so it stops reverting the sent comments. */
 	async function confirmSend(sendId: string, repo: string): Promise<string> {
 		const result = await run(await cliPath(), ['confirm-send', sendId], repo, 15_000)
 		const output = (result.stdout + result.stderr).trim().replace(/\s+/g, ' ').slice(0, 300)
@@ -947,7 +947,7 @@ export default async function (amp: PluginAPI) {
 						.map((id) => Number(String(id).replace(/^C/i, '')))
 						.filter((id) => Number.isInteger(id) && id > 0)
 					const count = ids.length || Math.max(0, Math.floor(Number(payload.count) || 0))
-					// Older Code Review releases send no sendId; those sends need no confirmation.
+					// Older Code Reviewer releases send no sendId; those sends need no confirmation.
 					const sendId =
 						typeof payload.sendId === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(payload.sendId)
 							? payload.sendId
@@ -975,7 +975,7 @@ export default async function (amp: PluginAPI) {
 								// No steer: if the agent is mid-turn, this waits in the queue.
 								await thread.appendUserMessage({ type: 'user-message', content: reviewMessage(ids, count, repoNote) })
 							} catch (error) {
-								// Unconfirmed, Code Review reverts the comments after 60 s so they can be sent again.
+								// Unconfirmed, Code Reviewer reverts the comments after 60 s so they can be sent again.
 								log(`${what}: appending to ${threadID} failed, not confirming: ${error instanceof Error ? error.message : error}`)
 								return
 							}
@@ -1012,7 +1012,7 @@ export default async function (amp: PluginAPI) {
 		})
 		.then((registration) => registration.url)
 		.catch((error) => {
-			amp.logger.log(`Code Review webhook unavailable; Send to Amp is disabled: ${error}`)
+			amp.logger.log(`Code Reviewer webhook unavailable; Send to Amp is disabled: ${error}`)
 			return undefined
 		})
 

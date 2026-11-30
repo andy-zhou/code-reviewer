@@ -61,7 +61,7 @@ export function PluginUpdateBanner({ update }: { update: PluginUpdate }) {
         ? "Copied. Paste it into this thread and Amp will update the plugin."
         : status.kind === "failed"
           ? `Couldn't reach the thread: ${status.error}`
-          : "A newer version of the Code Review Amp plugin is available.";
+          : "A newer version of the Code Reviewer Amp plugin is available.";
   // A failed request falls back to the prompt to paste.
   const direct = update.direct && status.kind !== "failed";
 

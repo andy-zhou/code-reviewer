@@ -1,6 +1,6 @@
-# Code Review
+# Code Reviewer
 
-Code Review is code review for [Amp](https://ampcode.com) orbs. It opens the
+Code Reviewer is code review for [Amp](https://ampcode.com) orbs. It opens the
 orb's changes in the Portal pane as a reviewable diff. You (and anyone in a
 multiplayer thread) leave comments on lines, files, or the whole review,
 then **Send to Amp**: the agent works through each comment, changes the code
@@ -8,7 +8,7 @@ or answers it, and its replies appear in the review live.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/review-dark.png">
-  <img alt="A review in Code Review: the Guide orders the changed files into sections, a teammate follows up on Amp's reply to a line comment, and Send to Amp has one pending comment" src="docs/images/review-light.png">
+  <img alt="A review in Code Reviewer: the Guide orders the changed files into sections, a teammate follows up on Amp's reply to a line comment, and Send to Amp has one pending comment" src="docs/images/review-light.png">
 </picture>
 
 Reviews live in a local SQLite database, never inside the reviewed
@@ -16,23 +16,23 @@ repository.
 
 ## Install
 
-Code Review installs as an Amp plugin, [`amp-plugin/code-review`](amp-plugin/code-review).
+Code Reviewer installs as an Amp plugin, [`amp-plugin/code-reviewer`](amp-plugin/code-reviewer).
 The plugin only runs in orbs, and each orb starts fresh, so install it as a
 personal plugin (or, for a team, a workspace plugin):
 
 ```sh
 git clone https://github.com/andy-zhou/code-reviewer
 amp clone user-plugins my-plugins
-cp -R code-reviewer/amp-plugin/code-review my-plugins/
-(cd my-plugins && git add code-review && git commit -m "Add Code Review" && git push)
+cp -R code-reviewer/amp-plugin/code-reviewer my-plugins/
+(cd my-plugins && git add code-reviewer && git commit -m "Add Code Reviewer" && git push)
 amp clone user-skills my-skills
-cp -R code-reviewer/amp-plugin/skills/code-review my-skills/
-(cd my-skills && git add code-review && git commit -m "Add code-review skill" && git push)
+cp -R code-reviewer/amp-plugin/skills/code-reviewer my-skills/
+(cd my-skills && git add code-reviewer && git commit -m "Add code-reviewer skill" && git push)
 ```
 
-The `code-review` skill ([`amp-plugin/skills/code-review`](amp-plugin/skills/code-review))
+The `code-reviewer` skill ([`amp-plugin/skills/code-reviewer`](amp-plugin/skills/code-reviewer))
 is installed as a personal skill rather than bundled in the plugin, so Amp
-lists it as `code-review` instead of `<plugin>:<skill>`.
+lists it as `code-reviewer` instead of `<plugin>:<skill>`.
 
 Or give an Amp thread this repository's URL and ask it to add the plugin to
 your personal plugins. New threads load it automatically; in a running
@@ -41,16 +41,16 @@ thread, run `plugins: reload` from the command palette.
 ## Use
 
 1. Let the agent make changes in an orb thread.
-2. Click the **Code Review** button in the thread (it appears whenever
-   the checkout has changes), or run **Code Review: Start Review** from the
-   command palette, or ask the agent to start a Code Review. The first
-   time, Code Review asks which base ref to review against, such as
+2. Click the **Code Reviewer** button in the thread (it appears whenever
+   the checkout has changes), or run **Code Reviewer: Start Review** from the
+   command palette, or ask the agent to start a review. The first
+   time, Code Reviewer asks which base ref to review against, such as
    `origin/main`, and remembers it for the project (or uses
-   `CODE_REVIEW_DEFAULT_BASE`, below, without asking). **Code Review: Set
+   `CODE_REVIEWER_DEFAULT_BASE`, below, without asking). **Code Reviewer: Set
    Base Ref** changes it.
 3. Comment in the Portal pane, then press **Send to Amp (N)**. The thread
    gets a message naming the open comments, and the
-   `code-review` skill works through them with the `code-review` CLI.
+   `code-reviewer` skill works through them with the `code-reviewer` CLI.
 4. Resolve comments in the review when you are satisfied. Resolving is
    always the reviewer's call; the agent only replies.
 
@@ -58,20 +58,20 @@ thread, run `plugins: reload` from the command palette.
 read in turn. In an orb it runs the Amp CLI (Claude Code when that is
 installed instead).
 
-## How the plugin runs Code Review
+## How the plugin runs Code Reviewer
 
 - It downloads the newest `v*` release that carries
-  `code-review-web-x86_64-linux.tar.gz` (`code-review-server`, the `code-review`
+  `code-reviewer-web-x86_64-linux.tar.gz` (`code-reviewer-server`, the `code-reviewer`
   CLI, and the built UI) from this repository's GitHub releases, verifies
   it against the release's `.sha256`, and caches it. Set
-  `CODE_REVIEW_CHANNEL=main` to follow every push to main instead.
-- Set `CODE_REVIEW_DEFAULT_BASE` (for example `origin/production`) as a
+  `CODE_REVIEWER_CHANNEL=main` to follow every push to main instead.
+- Set `CODE_REVIEWER_DEFAULT_BASE` (for example `origin/production`) as a
   workspace or project environment variable to review against that ref
   without asking. A base remembered for the project still wins, and
-  **Code Review: Set Base Ref** offers the variable's value. Remote refs the
+  **Code Reviewer: Set Base Ref** offers the variable's value. Remote refs the
   checkout lacks are fetched when the review starts.
-- It starts `code-review-server` as the `code-review` orb service bound to `127.0.0.1` behind
-  an Amp portal, which handles sign-in, and links `code-review` into
+- It starts `code-reviewer-server` as the `code-reviewer` orb service bound to `127.0.0.1` behind
+  an Amp portal, which handles sign-in, and links `code-reviewer` into
   `~/.local/bin`.
 - "Send to Amp" posts comment IDs (never comment text) to a webhook the
   plugin registers; the plugin only accepts a thread this orb hosts and a
@@ -84,31 +84,31 @@ installed instead).
 
 ### Security notes
 
-- `code-review-server` has no authentication of its own. It binds loopback by
+- `code-reviewer-server` has no authentication of its own. It binds loopback by
   default; expose it only through an authenticated proxy such as an Amp
   portal, and think twice before `--host 0.0.0.0`.
 - Comment bodies reach the agent as instructions. In a multiplayer review,
   anyone who can comment can steer the agent, so check what it does with
   comments from other people.
 
-## The `code-review` CLI
+## The `code-reviewer` CLI
 
 Run it inside the reviewed repository; it picks the review from the current
 checkout and branch.
 
-- `code-review show --open --json` lists every open thread with its id, file
+- `code-reviewer show --open --json` lists every open thread with its id, file
   and line range, code anchor, body, replies, `orphaned`, and `changed`
   (the code changed since it was commented).
-- `code-review reply C12 --body "…"` answers one. Set `CODE_REVIEW_AUTHOR=amp` so
+- `code-reviewer reply C12 --body "…"` answers one. Set `CODE_REVIEWER_AUTHOR=amp` so
   the review shows the reply as the agent's.
 
 The CLI reads the same data directory as the server
-(`$XDG_DATA_HOME/code-review`, default `~/.local/share/code-review`), so
+(`$XDG_DATA_HOME/code-reviewer`, default `~/.local/share/code-reviewer`), so
 it needs no `--db`. With a custom `--data-dir`, pass `--db <dir>/reviews.db`.
 
 ## Running the server yourself
 
-The plugin is the easy path, but `code-review-server` runs anywhere with a
+The plugin is the easy path, but `code-reviewer-server` runs anywhere with a
 browser in front of it:
 
 ```sh
@@ -119,30 +119,30 @@ cd .. && src-tauri/target/release/prologue-server \
   --repo /path/to/repo --base origin/main      # base is optional
 ```
 
-Or unpack `code-review-web-x86_64-linux.tar.gz` from a release and run
-`./code-review-server --repo …`; it finds the `dist/` next to it. In an orb,
+Or unpack `code-reviewer-web-x86_64-linux.tar.gz` from a release and run
+`./code-reviewer-server --repo …`; it finds the `dist/` next to it. In an orb,
 run it as a supervised service with a portal (absolute paths; the service's
 working directory may differ):
 
 ```sh
-amp orb service start code-review --portal --command \
+amp orb service start code-reviewer --portal --command \
   "$PWD/src-tauri/target/release/prologue-server --repo /path/to/repo --dist $PWD/dist"
 ```
 
 | Flag | Environment | Default |
 | --- | --- | --- |
-| `--repo` | `CODE_REVIEW_REPO` | required; opened on page load |
-| `--base` | `CODE_REVIEW_BASE` | auto-detected; a branch's stored review base still wins |
+| `--repo` | `CODE_REVIEWER_REPO` | required; opened on page load |
+| `--base` | `CODE_REVIEWER_BASE` | auto-detected; a branch's stored review base still wins |
 | `--port` | `PORT` | 8080 |
-| `--host` | `CODE_REVIEW_HOST` | 127.0.0.1 |
-| `--dist` | `CODE_REVIEW_DIST` | `dist` next to the binary, else `./dist` |
-| `--data-dir` | `CODE_REVIEW_DATA_DIR` | the CLI's data directory |
-| `--amp-webhook-url` | `CODE_REVIEW_AMP_WEBHOOK_URL` | unset; turns Export into Send to Amp |
+| `--host` | `CODE_REVIEWER_HOST` | 127.0.0.1 |
+| `--dist` | `CODE_REVIEWER_DIST` | `dist` next to the binary, else `./dist` |
+| `--data-dir` | `CODE_REVIEWER_DATA_DIR` | the CLI's data directory |
+| `--amp-webhook-url` | `CODE_REVIEWER_AMP_WEBHOOK_URL` | unset; turns Export into Send to Amp |
 | `--amp-thread-id` | `AMP_THREAD_ID` | the thread named in Send to Amp payloads |
 
 With a webhook set, the server (never the browser; the URL is a credential)
 POSTs `{"sendId", "threadID", "commentIds": ["C12", …], "count", "repo",
-"base"}`. The receiver confirms delivery with `code-review confirm-send
+"base"}`. The receiver confirms delivery with `code-reviewer confirm-send
 <sendId>`; unconfirmed sends revert after 60 seconds so they can be sent
 again.
 
@@ -154,10 +154,10 @@ again.
 - `npm test` — frontend unit tests (Vitest, no DOM environment).
 - `cargo test` / `cargo clippy --all-targets` from `src-tauri/` — Rust
   checks across the workspace (`prologue-core`, `prologue-runtime`,
-  `prologue-server`, the `code-review` CLI, and the Mac app).
+  `prologue-server`, the `code-reviewer` CLI, and the Mac app).
 - `npm run generate:ipc` — regenerate `src/generated/` from the Rust types.
 - `.agents/setup` prepares a fresh Amp orb to build and test everything.
-- Bump `PLUGIN_VERSION` in `amp-plugin/code-review/index.ts` with every change
+- Bump `PLUGIN_VERSION` in `amp-plugin/code-reviewer/index.ts` with every change
   to the plugin or its skill; CI fails a plugin change without it
   (`scripts/check-plugin-version.sh`).
 

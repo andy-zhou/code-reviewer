@@ -1,4 +1,4 @@
-//! `code-review` — command-line access to Prologue code reviews:
+//! `code-reviewer` — command-line access to Prologue code reviews:
 //! read anything, add comments and replies. Opens the database, acts, and
 //! exits; never a daemon. Thread lifecycle (resolve/dismiss/reopen/delete)
 //! deliberately does not exist here — closing a thread is the reviewer's
@@ -29,9 +29,9 @@ use std::io::{Read as _, Write as _};
 use std::path::PathBuf;
 
 #[derive(Parser)]
-#[command(name = "code-review", version, about = "Command-line access to Code Review")]
+#[command(name = "code-reviewer", version, about = "Command-line access to Code Reviewer")]
 struct Cli {
-    /// Path to reviews.db (default: Code Review's database)
+    /// Path to reviews.db (default: Code Reviewer's database)
     #[arg(long, global = true, value_name = "PATH")]
     db: Option<PathBuf>,
     #[command(subcommand)]
@@ -78,7 +78,7 @@ enum Command {
     },
     /// Print the review's stored guide: ordered sections grouping the
     /// changed files, with per-file status and line counts (read-only;
-    /// guides are generated in Code Review)
+    /// guides are generated in Code Reviewer)
     Guide {
         /// Review id or repo@branch (default: inferred from the cwd's
         /// repository and checked-out branch)
@@ -106,7 +106,7 @@ enum Command {
         #[arg(long, value_name = "PATH")]
         file: Option<String>,
         /// Line or range on that file's current diff, e.g. 42 or 42-45
-        /// (valid coordinates: `code-review show --file PATH --diff`)
+        /// (valid coordinates: `code-reviewer show --file PATH --diff`)
         #[arg(long, value_name = "N[-M]", requires = "file")]
         line: Option<String>,
         /// Which side of the diff the lines are on
@@ -115,9 +115,9 @@ enum Command {
         /// The comment text
         #[arg(long)]
         body: String,
-        /// Who is writing (defaults to the CODE_REVIEW_AUTHOR environment
+        /// Who is writing (defaults to the CODE_REVIEWER_AUTHOR environment
         /// variable, then 'agent'; the app badges non-reviewer authors)
-        #[arg(long, env = "CODE_REVIEW_AUTHOR", default_value = "agent")]
+        #[arg(long, env = "CODE_REVIEWER_AUTHOR", default_value = "agent")]
         author: String,
         /// Print the created comment as JSON
         #[arg(long)]
@@ -125,7 +125,7 @@ enum Command {
     },
     /// Post a remote agent's replies (from a `remote-prompt-*` export): the
     /// one-line `--base64 DATA` command it hands back, or the replies JSON on
-    /// stdin / --file — bare, or in ```code-review-replies blocks (the last
+    /// stdin / --file — bare, or in ```code-reviewer-replies blocks (the last
     /// wins). All-or-nothing, and safe to re-run.
     ImportReplies {
         /// Review id or repo@branch (default: the review the block names,
@@ -138,10 +138,10 @@ enum Command {
         /// Read from this file instead of stdin ("-" is stdin)
         #[arg(long, value_name = "PATH")]
         file: Option<PathBuf>,
-        /// Who the replies are from (defaults to the CODE_REVIEW_AUTHOR
+        /// Who the replies are from (defaults to the CODE_REVIEWER_AUTHOR
         /// environment variable, then 'agent'; the app badges non-reviewer
         /// authors)
-        #[arg(long, env = "CODE_REVIEW_AUTHOR", default_value = "agent")]
+        #[arg(long, env = "CODE_REVIEWER_AUTHOR", default_value = "agent")]
         author: String,
         /// Validate and show what would be posted; write nothing
         #[arg(long)]
@@ -158,9 +158,9 @@ enum Command {
         /// The reply text
         #[arg(long)]
         body: String,
-        /// Who is writing (defaults to the CODE_REVIEW_AUTHOR environment
+        /// Who is writing (defaults to the CODE_REVIEWER_AUTHOR environment
         /// variable, then 'agent'; the app badges non-reviewer authors)
-        #[arg(long, env = "CODE_REVIEW_AUTHOR", default_value = "agent")]
+        #[arg(long, env = "CODE_REVIEWER_AUTHOR", default_value = "agent")]
         author: String,
         /// Print the created reply as JSON
         #[arg(long)]
@@ -168,7 +168,7 @@ enum Command {
     },
     /// Confirm that a Send to Amp arrived (run by the Amp thread's handler
     /// with the payload's sendId): its comments count as sent in every open
-    /// Code Review web view. Idempotent; an unknown sendId is only noted
+    /// Code Reviewer web view. Idempotent; an unknown sendId is only noted
     ConfirmSend {
         /// The `sendId` from the Send to Amp webhook payload
         send_id: String,
@@ -204,7 +204,7 @@ enum FormatArg {
     PromptMd,
     PromptJson,
     /// For an agent that can't reach this machine: it answers with a
-    /// ```code-review-replies block for `code-review import-replies`
+    /// ```code-reviewer-replies block for `code-reviewer import-replies`
     #[value(alias = "remote-prompt-markdown")]
     RemotePromptMd,
     RemotePromptJson,
@@ -279,10 +279,10 @@ fn confirm_send_text(send_id: &str, confirmed: amp_sends::Confirmed) -> String {
 
 fn lifecycle_error(verb: &str) -> String {
     format!(
-        "error: `{verb}` is not a code-review command — resolving, dismissing, reopening, \
-         and deleting review threads are manual actions in Code Review, on purpose. \
-         code-review can read reviews and add comments or replies; say what you did with \
-         `code-review reply C12 --body \"...\"` and let the reviewer close the thread."
+        "error: `{verb}` is not a code-reviewer command — resolving, dismissing, reopening, \
+         and deleting review threads are manual actions in Code Reviewer, on purpose. \
+         code-reviewer can read reviews and add comments or replies; say what you did with \
+         `code-reviewer reply C12 --body \"...\"` and let the reviewer close the thread."
     )
 }
 
@@ -324,7 +324,7 @@ fn run(cli: Cli) -> Result<(), String> {
             } else if reviews.is_empty() {
                 if repo.is_some() || cwd_repo.is_some() {
                     print_text(
-                        "No reviews found for this repository — `code-review reviews --all` \
+                        "No reviews found for this repository — `code-reviewer reviews --all` \
                          lists every repository\n",
                     );
                 } else {
@@ -519,7 +519,7 @@ fn parse_comment_id(arg: &str) -> Result<i64, String> {
         .map_err(|_| format!("Cannot parse comment '{arg}' — expected an id like C12 or 12"))
 }
 
-/// `--author` / `CODE_REVIEW_AUTHOR` is caller-asserted free text that ends up
+/// `--author` / `CODE_REVIEWER_AUTHOR` is caller-asserted free text that ends up
 /// in terminal output and exports; keep it printable and short.
 const AUTHOR_MAX_CHARS: usize = 64;
 
@@ -567,7 +567,7 @@ fn with_anchor_hint(err: CoreError, file: Option<&str>) -> String {
     match (anchor_error, file) {
         (true, Some(path)) => format!(
             "{err}\nThe diff may have changed since you read it — re-read current line \
-             numbers with `code-review show --file {path} --diff` and try again"
+             numbers with `code-reviewer show --file {path} --diff` and try again"
         ),
         _ => err.to_string(),
     }
@@ -608,7 +608,7 @@ fn to_json<T: serde::Serialize>(value: &T) -> Result<String, String> {
 /// The one stdout boundary for human-readable output: everything printed
 /// for people passes through [`show::sanitize`], so no text site — current
 /// or future — can emit raw control bytes from review content, repo paths,
-/// branch names, or authors. `code-review export` bypasses it on purpose
+/// branch names, or authors. `code-reviewer export` bypasses it on purpose
 /// (byte-exact data meant for piping).
 #[allow(clippy::print_stdout)]
 fn print_text(text: &str) {
@@ -774,7 +774,7 @@ mod tests {
     #[test]
     fn author_defaults_to_agent() {
         let cli = Cli::try_parse_from(["prologue", "reply", "C1", "--body", "x"]).unwrap();
-        // CODE_REVIEW_AUTHOR would override this default; the test environment
+        // CODE_REVIEWER_AUTHOR would override this default; the test environment
         // does not set it.
         match cli.command {
             Command::Reply { author, .. } => assert_eq!(author, "agent"),
@@ -892,7 +892,7 @@ mod tests {
             CoreError::NoDiffLines { path: "a.rs".to_owned(), start: 5, end: 6, side: "new" };
         let hinted = with_anchor_hint(no_lines, Some("a.rs"));
         assert!(hinted.contains("No diff lines at a.rs:5-6 (new) to comment on"), "{hinted}");
-        assert!(hinted.contains("code-review show --file a.rs --diff"), "{hinted}");
+        assert!(hinted.contains("code-reviewer show --file a.rs --diff"), "{hinted}");
         let hinted = with_anchor_hint(CoreError::SelectionCrossesHunks, Some("a.rs"));
         assert!(hinted.contains("cannot cross hunk boundaries"), "{hinted}");
         assert!(hinted.contains("try again"), "{hinted}");
@@ -932,7 +932,7 @@ mod tests {
         let err = Cli::try_parse_from(["prologue", "resolve", "C1"]).err().unwrap();
         let verb = attempted_lifecycle_verb(&err).expect("resolve must be intercepted");
         let message = lifecycle_error(&verb);
-        assert!(message.contains("manual actions in Code Review"), "{message}");
+        assert!(message.contains("manual actions in Code Reviewer"), "{message}");
         assert!(message.contains("let the reviewer close the thread"), "{message}");
         let err = Cli::try_parse_from(["prologue", "frobnicate"]).err().unwrap();
         assert_eq!(attempted_lifecycle_verb(&err), None);

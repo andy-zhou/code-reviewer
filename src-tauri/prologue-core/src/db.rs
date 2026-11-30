@@ -22,8 +22,8 @@ pub const APP_IDENTIFIER: &str = "com.skylerkatz.prologue";
 /// The directory holding reviews.db: the app's data directory, which the
 /// CLI and the web server default to as well so all of them share one
 /// database. macOS: ~/Library/Application Support/<id> (the Tauri app's);
-/// elsewhere, where the headless web server runs, $XDG_DATA_HOME/code-review,
-/// default ~/.local/share/code-review.
+/// elsewhere, where the headless web server runs, $XDG_DATA_HOME/code-reviewer,
+/// default ~/.local/share/code-reviewer.
 pub fn default_data_dir() -> Result<std::path::PathBuf, String> {
     use std::path::PathBuf;
     let home = || std::env::var_os("HOME").map(PathBuf::from).ok_or("HOME is not set");
@@ -34,7 +34,7 @@ pub fn default_data_dir() -> Result<std::path::PathBuf, String> {
         Some(dir) => PathBuf::from(dir),
         None => home()?.join(".local/share"),
     };
-    Ok(base.join("code-review"))
+    Ok(base.join("code-reviewer"))
 }
 
 /// Timestamp expression used for all created_at/updated_at columns:
@@ -182,7 +182,7 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX comments_by_review ON comments (review_id);",
     // v9: Send to Amp deliveries, confirmed rather than fire-and-forget.
     // prologue-server records a send as 'sending' before POSTing its
-    // webhook; the Amp thread's handler runs `code-review confirm-send` to
+    // webhook; the Amp thread's handler runs `code-reviewer confirm-send` to
     // make it 'sent', and a send that is refused or never confirmed becomes
     // 'failed', returning its comments to the unsent pool. In the database
     // (not amp-sent.json) so the CLI's confirmation reaches every viewer
@@ -255,7 +255,7 @@ pub fn ensure_no_schema_sql(conn: &Connection, path: &Path) -> Result<(), String
         )
         .map_err(|e| format!("Failed to read {}: {e}", path.display()))?;
     if schema_sql > 0 {
-        return Err(format!("{} is not a Code Review database", path.display()));
+        return Err(format!("{} is not a Code Reviewer database", path.display()));
     }
     Ok(())
 }
@@ -293,7 +293,7 @@ fn check_compatible(path: &Path) -> Result<(), String> {
         return if tables == 0 {
             Ok(())
         } else {
-            Err(format!("{} is not a Code Review database", path.display()))
+            Err(format!("{} is not a Code Reviewer database", path.display()))
         };
     }
 
@@ -301,7 +301,7 @@ fn check_compatible(path: &Path) -> Result<(), String> {
     if version > SCHEMA_VERSION {
         return Err(format!(
             "This reviews database is newer than this build (database schema v{version}, \
-             this build knows v{SCHEMA_VERSION}) — update Code Review or rebuild code-review"
+             this build knows v{SCHEMA_VERSION}) — update Code Reviewer or rebuild code-reviewer"
         ));
     }
 
@@ -417,7 +417,7 @@ mod tests {
         }
 
         let err = open(&path).unwrap_err();
-        assert!(err.contains("not a Code Review database"), "{err}");
+        assert!(err.contains("not a Code Reviewer database"), "{err}");
         // No schema was created alongside the foreign tables.
         let conn = Connection::open(&path).unwrap();
         let reviews: i64 = conn
@@ -442,7 +442,7 @@ mod tests {
             conn.execute_batch("CREATE VIEW spy AS SELECT 1;").unwrap();
         }
         let err = open(&with_view).unwrap_err();
-        assert!(err.contains("not a Code Review database"), "{err}");
+        assert!(err.contains("not a Code Reviewer database"), "{err}");
 
         let with_trigger = dir.path().join("trigger.db");
         open(&with_trigger).unwrap();
@@ -455,7 +455,7 @@ mod tests {
             .unwrap();
         }
         let err = open(&with_trigger).unwrap_err();
-        assert!(err.contains("not a Code Review database"), "{err}");
+        assert!(err.contains("not a Code Reviewer database"), "{err}");
     }
 
     #[test]

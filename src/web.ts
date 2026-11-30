@@ -218,7 +218,7 @@ export async function webInvoke<T>(
       body: JSON.stringify(args),
     });
   } catch {
-    throw "Lost connection to the Code Review server — it may be restarting; try again in a moment.";
+    throw "Lost connection to the Code Reviewer server — it may be restarting; try again in a moment.";
   }
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {

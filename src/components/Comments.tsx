@@ -274,7 +274,7 @@ export function CommentCard({
             title={
               comment.authorId !== null
                 ? `Written by ${author.label} in Amp`
-                : `Written by ${author.label} (externally, via the code-review CLI)`
+                : `Written by ${author.label} (externally, via the code-reviewer CLI)`
             }
           >
             {author.label}

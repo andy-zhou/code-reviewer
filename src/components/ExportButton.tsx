@@ -70,7 +70,7 @@ export function ExportButton({ target, openCount, amp }: ExportButtonProps) {
                 ? amp.sendingCount > 0
                   ? "Sent — waiting for the Amp thread to confirm it received them"
                   : "Every open comment was already sent to Amp"
-                : "Tell the Amp thread these open comments await it (ids only; the agent reads them with the code-review CLI)"
+                : "Tell the Amp thread these open comments await it (ids only; the agent reads them with the code-reviewer CLI)"
           }
           onClick={() => void send()}
         >
@@ -118,7 +118,7 @@ export function ExportButton({ target, openCount, amp }: ExportButtonProps) {
             ? "Exporting needs an active review"
             : openCount === 0
               ? "No open comments to export"
-              : "Copy open comments as JSON · ⌘-click to include the agent prompt · ⇧-click for a remote agent (replies come back via code-review import-replies)"
+              : "Copy open comments as JSON · ⌘-click to include the agent prompt · ⇧-click for a remote agent (replies come back via code-reviewer import-replies)"
         }
         // ⌘/⇧ only: on macOS Ctrl-click is a context-menu click.
         onClick={(e) =>

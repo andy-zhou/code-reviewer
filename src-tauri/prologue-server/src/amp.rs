@@ -1,13 +1,13 @@
-//! "Send to Amp": when `CODE_REVIEW_AMP_WEBHOOK_URL` is set, the browser's
+//! "Send to Amp": when `CODE_REVIEWER_AMP_WEBHOOK_URL` is set, the browser's
 //! Export button asks the server to notify an Amp thread that open comments
 //! await it. The webhook URL is a credential, so only this server ever sees
 //! or calls it. The payload names comments by id and never carries their
-//! text — the agent reads them with the `code-review` CLI.
+//! text — the agent reads them with the `code-reviewer` CLI.
 //!
 //! Sends are confirmed, not fire-and-forget: Amp can accept the webhook
 //! POST and still never run the thread's handler (an archived thread).
 //! Each send gets a `sendId` and stays `sending` until the handler runs
-//! `code-review confirm-send <sendId>`; a refused POST fails it at once, and
+//! `code-reviewer confirm-send <sendId>`; a refused POST fails it at once, and
 //! an unconfirmed one fails after [`CONFIRM_TIMEOUT_SECS`], so its comments
 //! can be sent again. State lives in the database (`amp_sends`, schema v9);
 //! amp-sent.json from older servers is adopted as confirmed sends.
@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
-/// How long a send may wait for `code-review confirm-send` before it counts
+/// How long a send may wait for `code-reviewer confirm-send` before it counts
 /// as lost.
 pub const CONFIRM_TIMEOUT_SECS: u64 = 60;
 
@@ -85,7 +85,7 @@ impl AmpSink {
                 let status = res.status().as_u16();
                 let body = res.body_mut().read_to_string().unwrap_or_default();
                 let short: String = body.trim().chars().take(200).collect();
-                eprintln!("code-review-server: Send to Amp {send_id}: webhook answered {status} {short:?}");
+                eprintln!("code-reviewer-server: Send to Amp {send_id}: webhook answered {status} {short:?}");
                 if (200..300).contains(&status) {
                     Ok(())
                 } else {
@@ -94,7 +94,7 @@ impl AmpSink {
             }
             Err(e) => {
                 let e = redact(&e, &self.url);
-                eprintln!("code-review-server: Send to Amp {send_id}: webhook failed: {e}");
+                eprintln!("code-reviewer-server: Send to Amp {send_id}: webhook failed: {e}");
                 Err(format!("Amp did not accept {what}: {e}"))
             }
         }
@@ -121,7 +121,7 @@ pub fn start_expiry(db: std::sync::Arc<Db>, changed: impl Fn() + Send + 'static)
         if let Ok(conn) = db.lock() {
             if amp_sends::expire_sends(&conn, CONFIRM_TIMEOUT_SECS).unwrap_or(0) > 0 {
                 drop(conn);
-                eprintln!("code-review-server: Send to Amp: a send went unconfirmed for {CONFIRM_TIMEOUT_SECS}s; its comments are unsent again");
+                eprintln!("code-reviewer-server: Send to Amp: a send went unconfirmed for {CONFIRM_TIMEOUT_SECS}s; its comments are unsent again");
                 changed();
             }
         }
@@ -140,8 +140,8 @@ pub fn handoff_message(repo: &str, comment_ids: &[i64]) -> String {
         _ => String::new(),
     };
     format!(
-        "You have {} open review comments in Code Review ({range}) for {repo}. Use the \
-         code-review skill to work through them, reply to each with the code-review CLI, \
+        "You have {} open review comments in Code Reviewer ({range}) for {repo}. Use the \
+         code-reviewer skill to work through them, reply to each with the code-reviewer CLI, \
          then give me a short summary.",
         comment_ids.len()
     )
@@ -149,7 +149,7 @@ pub fn handoff_message(repo: &str, comment_ids: &[i64]) -> String {
 
 /// The Amp plugin built from the same commit as this server, whose
 /// `PLUGIN_VERSION` is the newest a release knows of.
-const PLUGIN_SOURCE: &str = include_str!("../../../amp-plugin/code-review/index.ts");
+const PLUGIN_SOURCE: &str = include_str!("../../../amp-plugin/code-reviewer/index.ts");
 
 /// `PLUGIN_VERSION` in the plugin source above.
 pub fn latest_plugin_version() -> u32 {
@@ -157,7 +157,7 @@ pub fn latest_plugin_version() -> u32 {
         .lines()
         .find_map(|line| line.trim().strip_prefix("const PLUGIN_VERSION = "))
         .and_then(|rest| rest.trim_end_matches(';').trim().parse().ok())
-        .expect("amp-plugin/code-review/index.ts declares const PLUGIN_VERSION = <number>")
+        .expect("amp-plugin/code-reviewer/index.ts declares const PLUGIN_VERSION = <number>")
 }
 
 /// The message that asks the agent to update the plugin: copied by the
@@ -165,12 +165,12 @@ pub fn latest_plugin_version() -> u32 {
 /// the thread by newer ones. Mirrors the plugin's text exactly; keep them
 /// in step.
 pub const PLUGIN_UPDATE_MESSAGE: &str =
-    "Update my Code Review Amp plugin to the latest version: clone the plugin repository it is \
-     installed in (my personal plugins, unless it is a workspace plugin), replace its `code-review` \
-     directory with `amp-plugin/code-review` from the main branch of \
+    "Update my Code Reviewer Amp plugin to the latest version: clone the plugin repository it is \
+     installed in (my personal plugins, unless it is a workspace plugin), replace its `code-reviewer` \
+     directory with `amp-plugin/code-reviewer` from the main branch of \
      https://github.com/andy-zhou/code-reviewer, commit, and push. Then do the same for my \
-     personal skills: replace their `code-review` directory with \
-     `amp-plugin/skills/code-review` from the same branch, commit, and push. Then reload \
+     personal skills: replace their `code-reviewer` directory with \
+     `amp-plugin/skills/code-reviewer` from the same branch, commit, and push. Then reload \
      plugins and skills.";
 
 impl AmpSink {
@@ -297,11 +297,11 @@ mod tests {
     fn handoff_message_matches_the_plugin() {
         assert_eq!(
             handoff_message("/work/app", &[1, 2, 3]),
-            "You have 3 open review comments in Code Review (C1–C3) for /work/app. Use the \
-             code-review skill to work through them, reply to each with the code-review CLI, \
+            "You have 3 open review comments in Code Reviewer (C1–C3) for /work/app. Use the \
+             code-reviewer skill to work through them, reply to each with the code-reviewer CLI, \
              then give me a short summary."
         );
-        assert!(handoff_message("/r", &[7]).starts_with("You have 1 open review comments in Code Review (C7) for /r."));
+        assert!(handoff_message("/r", &[7]).starts_with("You have 1 open review comments in Code Reviewer (C7) for /r."));
     }
 
     #[test]

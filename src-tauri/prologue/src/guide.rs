@@ -1,4 +1,4 @@
-//! `code-review guide`: the stored review guide — ordered sections grouping
+//! `code-reviewer guide`: the stored review guide — ordered sections grouping
 //! the changed files, with each file's current status and line counts when
 //! the diff is still computable.
 
@@ -20,7 +20,7 @@ pub fn find_guide(conn: &Connection, review: &Review) -> Result<Guide, String> {
     )?
     .ok_or_else(|| {
         format!(
-            "No guide for review {} ({} vs {}, {}) — generate one in Code Review",
+            "No guide for review {} ({} vs {}, {}) — generate one in Code Reviewer",
             review.id,
             review.branch,
             review.base_ref,
@@ -181,7 +181,7 @@ mod tests {
         let err = find_guide(&conn, &review).unwrap_err();
         assert!(err.contains(&format!("No guide for review {}", review.id)), "{err}");
         assert!(err.contains("feature vs main, committed"), "{err}");
-        assert!(err.contains("generate one in Code Review"), "{err}");
+        assert!(err.contains("generate one in Code Reviewer"), "{err}");
     }
 
     #[test]

@@ -18,9 +18,9 @@ fn prologue(db: &Path, cwd: &Path, args: &[&str]) -> Output {
         .arg(db)
         .args(args)
         .current_dir(cwd)
-        // --author reads CODE_REVIEW_AUTHOR from the environment; the tests
+        // --author reads CODE_REVIEWER_AUTHOR from the environment; the tests
         // must see the built-in default regardless of the outer shell.
-        .env_remove("CODE_REVIEW_AUTHOR")
+        .env_remove("CODE_REVIEWER_AUTHOR")
         .output()
         .expect("prologue binary runs")
 }
@@ -148,7 +148,7 @@ fn guide_without_a_stored_guide_exits_non_zero() {
     assert!(!output.status.success());
     let err = err_str(&output);
     assert!(err.contains(&format!("No guide for review {}", review.id)), "{err}");
-    assert!(err.contains("generate one in Code Review"), "{err}");
+    assert!(err.contains("generate one in Code Reviewer"), "{err}");
 }
 
 #[test]
@@ -355,7 +355,7 @@ fn comment_uses_the_write_connection_and_persists() {
     let parsed: serde_json::Value = serde_json::from_str(out_str(&output).trim()).unwrap();
     assert_eq!(parsed["reviewId"], serde_json::json!(review.id));
     assert_eq!(parsed["level"], "review");
-    assert_eq!(parsed["author"], "agent", "default author when CODE_REVIEW_AUTHOR is unset");
+    assert_eq!(parsed["author"], "agent", "default author when CODE_REVIEWER_AUTHOR is unset");
 
     // The row really landed on disk.
     let conn = open_test_db(&dir);
