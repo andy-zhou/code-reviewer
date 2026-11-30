@@ -1,7 +1,7 @@
-# Builds the Linux web-mode bundle, prologue-web-x86_64-linux.tar.gz, and
+# Builds the Linux web-mode bundle, code-review-web-x86_64-linux.tar.gz, and
 # uploads it as a workflow artifact of the same name. The tarball holds
-# prologue-server, the prologue CLI, and dist/ at its top level;
-# prologue-server serves the dist/ next to its binary by default.
+# code-review-server, the code-review CLI, and dist/ at its top level;
+# code-review-server serves the dist/ next to its binary by default.
 #
 # Called by ci.yml (every main push and PR) and release-web.yml (v* tags);
 # the callers decide where the bundle is published.
@@ -21,7 +21,7 @@ jobs:
     # including Debian 12 orbs.
     runs-on: ubuntu-22.04
     env:
-      ASSET: prologue-web-x86_64-linux.tar.gz
+      ASSET: code-review-web-x86_64-linux.tar.gz
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,22 +45,25 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # Only these two packages: neither depends on Tauri, so no webkit/gtk.
-      - name: Build prologue-server and the prologue CLI
+      # Cargo builds them as prologue-server and prologue (the crate names the
+      # Mac app shares); the bundle ships them as code-review-server and code-review.
+      - name: Build the server and the CLI
         working-directory: src-tauri
         run: cargo build --release --locked -p prologue-server -p prologue
 
       - name: Package
         run: |
           mkdir -p bundle
-          cp src-tauri/target/release/prologue-server src-tauri/target/release/prologue bundle/
+          cp src-tauri/target/release/prologue-server bundle/code-review-server
+          cp src-tauri/target/release/prologue bundle/code-review
           cp -R dist bundle/dist
-          tar -C bundle -czf "$ASSET" prologue-server prologue dist
+          tar -C bundle -czf "$ASSET" code-review-server code-review dist
           tar -tzf "$ASSET" | head -5
 
       # Unzipped: the artifact is the tarball itself, named after it.
       - uses: actions/upload-artifact@v7
         with:
-          path: prologue-web-x86_64-linux.tar.gz
+          path: code-review-web-x86_64-linux.tar.gz
           archive: false
           if-no-files-found: error
           retention-days: 14

@@ -27,7 +27,7 @@ export function WelcomePage({
   return (
     <main className="welcome">
       <img className="welcome-logo" src={logo} width={72} height={72} alt="" />
-      <h1>Prologue</h1>
+      <h1>Code Review</h1>
       <p className="tagline">
         Review local branches with your agent — before the PR.
       </p>

@@ -16,27 +16,27 @@ export const description =
 	'Review the orb’s changes in Code Review: starts the Code Review web UI in the Portal pane and turns “Send to Amp” into a thread message for the code-review skill.'
 
 const GITHUB_REPO = 'andy-zhou/code-reviewer'
-const ASSET = 'prologue-web-x86_64-linux.tar.gz'
-const SERVICE = 'prologue'
+const ASSET = 'code-review-web-x86_64-linux.tar.gz'
+const SERVICE = 'code-review'
 const START_COMMAND = 'start-review'
 /**
  * Bump on every change to this plugin, including its skill in amp-plugin/skills/code-review
- * (installed as a personal skill, not bundled): prologue-server compares the
+ * (installed as a personal skill, not bundled): code-review-server compares the
  * running plugin's version with the one its release was built from and offers an update.
  * CI fails a change under either directory that leaves it unchanged.
  */
-const PLUGIN_VERSION = 7
+const PLUGIN_VERSION = 8
 /**
  * Release tags the plugin installs: v* releases, plus the rolling main-<sha> builds of every
- * push to main when PROLOGUE_CHANNEL=main.
+ * push to main when CODE_REVIEW_CHANNEL=main.
  */
-const CHANNEL_MAIN = process.env.PROLOGUE_CHANNEL === 'main'
+const CHANNEL_MAIN = process.env.CODE_REVIEW_CHANNEL === 'main'
 const wantedTag = (tag: string) => tag.startsWith('v') || (CHANNEL_MAIN && tag.startsWith('main-'))
 /**
  * Workspace default base ref, such as origin/production: used without asking when a project has
  * no remembered base, and preferred over the auto-detected candidates.
  */
-const DEFAULT_BASE = process.env.PROLOGUE_DEFAULT_BASE?.trim() || undefined
+const DEFAULT_BASE = process.env.CODE_REVIEW_DEFAULT_BASE?.trim() || undefined
 
 interface Bundle {
 	server: string
@@ -94,20 +94,20 @@ function formatCommentIds(ids: number[]): string {
 	return runs.length > 8 ? `${runs.slice(0, 8).join(', ')}, …` : runs.join(', ')
 }
 
-/** Mirrors PLUGIN_UPDATE_MESSAGE in prologue-server's amp.rs exactly; keep them in step. */
+/** Mirrors PLUGIN_UPDATE_MESSAGE in the server's amp.rs exactly; keep them in step. */
 const PLUGIN_UPDATE_MESSAGE =
-	'Update my Prologue Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `code-review` directory with `amp-plugin/prologue` from the main branch of https://github.com/andy-zhou/code-reviewer, commit, and push. Then do the same for my personal skills: replace their `code-review` directory with `amp-plugin/skills/code-review` from the same branch, commit, and push. Then reload plugins and skills.'
+	'Update my Code Review Amp plugin to the latest version: clone the plugin repository it is installed in (my personal plugins, unless it is a workspace plugin), replace its `code-review` directory with `amp-plugin/code-review` from the main branch of https://github.com/andy-zhou/code-reviewer, commit, and push. Then do the same for my personal skills: replace their `code-review` directory with `amp-plugin/skills/code-review` from the same branch, commit, and push. Then reload plugins and skills.'
 
 function reviewMessage(ids: number[], count: number, repo?: string): string {
 	const noun = count === 1 ? 'open review comment' : 'open review comments'
 	const list = ids.length ? ` (${formatCommentIds(ids)})` : ''
 	const where = repo ? ` for ${repo}` : ''
 	const each = count === 1 ? 'reply to it' : 'reply to each'
-	return `You have ${count} ${noun} in Prologue${list}${where}. Use the code-review skill to work through them, ${each} with the prologue CLI, then give me a short summary.`
+	return `You have ${count} ${noun} in Code Review${list}${where}. Use the code-review skill to work through them, ${each} with the code-review CLI, then give me a short summary.`
 }
 
 export default async function (amp: PluginAPI) {
-	// Prologue runs as an orb service behind a portal; elsewhere this plugin does nothing.
+	// Code Review runs as an orb service behind a portal; elsewhere this plugin does nothing.
 	if (!process.env.AMP_ORB) {
 		return
 	}
@@ -120,7 +120,7 @@ export default async function (amp: PluginAPI) {
 	function log(message: string): void {
 		amp.logger.log(message)
 		void mkdir(cacheDir, { recursive: true })
-			.then(() => appendFile(join(cacheDir, 'prologue.log'), `${new Date().toISOString()} ${message}\n`))
+			.then(() => appendFile(join(cacheDir, 'code-review.log'), `${new Date().toISOString()} ${message}\n`))
 			.catch(() => {})
 	}
 
@@ -149,8 +149,8 @@ export default async function (amp: PluginAPI) {
 	// ── Bundle: the latest GitHub release with the web asset, cached by tag ──
 
 	function bundleIn(dir: string, label: string): Bundle | undefined {
-		const server = join(dir, 'prologue-server')
-		const cli = join(dir, 'prologue')
+		const server = join(dir, 'code-review-server')
+		const cli = join(dir, 'code-review')
 		const dist = join(dir, 'dist')
 		if (existsSync(server) && existsSync(cli) && existsSync(join(dist, 'index.html'))) {
 			return { server, cli, dist, label }
@@ -214,7 +214,7 @@ export default async function (amp: PluginAPI) {
 
 	/** The REST API: exact assets and dates, but 60 requests/hour per IP without a token. */
 	async function newestFromAPI(token?: string): Promise<Release | undefined> {
-		const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'amp-prologue-plugin' }
+		const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'amp-code-review-plugin' }
 		if (token) headers.Authorization = `Bearer ${token}`
 		const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases?per_page=100`, {
 			headers,
@@ -248,7 +248,7 @@ export default async function (amp: PluginAPI) {
 	 */
 	async function newestFromFeed(): Promise<Release | undefined> {
 		const response = await fetch(`https://github.com/${GITHUB_REPO}/releases.atom`, {
-			headers: { 'User-Agent': 'amp-prologue-plugin' },
+			headers: { 'User-Agent': 'amp-code-review-plugin' },
 			signal: AbortSignal.timeout(20_000),
 		})
 		if (!response.ok) throw new Error(`releases feed returned HTTP ${response.status}`)
@@ -376,7 +376,7 @@ export default async function (amp: PluginAPI) {
 			if (untar.code !== 0) throw new Error(`tar failed: ${untar.stderr.trim()}`)
 			await rm(archive)
 			if (!(await findBundle(staging, release.tag))) {
-				throw new Error(`${ASSET} doesn’t contain prologue-server, prologue, and dist/`)
+				throw new Error(`${ASSET} doesn’t contain code-review-server, code-review, and dist/`)
 			}
 			await writeFile(join(staging, 'meta.json'), meta)
 			await rm(dir, { recursive: true, force: true })
@@ -454,10 +454,10 @@ export default async function (amp: PluginAPI) {
 		})
 	}
 
-	/** Put the CLI on PATH (~/.local/bin) so the agent can run `prologue`. Never replaces a real file. */
+	/** Put the CLI on PATH (~/.local/bin) so the agent can run `code-review`. Never replaces a real file. */
 	async function linkCli(cli: string): Promise<void> {
 		const binDir = join(homedir(), '.local', 'bin')
-		const link = join(binDir, 'prologue')
+		const link = join(binDir, 'code-review')
 		await mkdir(binDir, { recursive: true })
 		const existing = await lstat(link).catch(() => undefined)
 		if (existing && !existing.isSymbolicLink()) return
@@ -585,7 +585,7 @@ export default async function (amp: PluginAPI) {
 	/** Without `ui` (a background swap), progress and failures go to the log only. */
 	async function startServer(ui: PluginUI | undefined, repo: string, base: string, bundle: Bundle): Promise<string | undefined> {
 		const webhook = (await webhookURL) ?? ''
-		// The thread owner: Prologue lets them edit and delete anyone's comments. Older releases ignore it.
+		// The thread owner: Code Review lets them edit and delete anyone's comments. Older releases ignore it.
 		const ownerId = amp.system.user?.id ?? ''
 		const ownerEmail = amp.system.user?.email ?? ''
 		const settings = await loadSettings()
@@ -611,15 +611,15 @@ export default async function (amp: PluginAPI) {
 
 		// The webhook URL is a credential, so it goes in a private launcher script instead of the
 		// service command line.
-		const script = join(cacheDir, 'run-prologue-server.sh')
+		const script = join(cacheDir, 'run-code-review-server.sh')
 		const lines = [
 			'#!/bin/sh',
-			`export PROLOGUE_REPO=${shellQuote(repo)}`,
-			`export PROLOGUE_BASE=${shellQuote(base)}`,
-			webhook ? `export PROLOGUE_AMP_WEBHOOK_URL=${shellQuote(webhook)}` : 'unset PROLOGUE_AMP_WEBHOOK_URL',
-			ownerId ? `export PROLOGUE_OWNER_ID=${shellQuote(ownerId)}` : 'unset PROLOGUE_OWNER_ID',
-			ownerEmail ? `export PROLOGUE_OWNER_EMAIL=${shellQuote(ownerEmail)}` : 'unset PROLOGUE_OWNER_EMAIL',
-			`export PROLOGUE_PLUGIN_VERSION=${PLUGIN_VERSION}`,
+			`export CODE_REVIEW_REPO=${shellQuote(repo)}`,
+			`export CODE_REVIEW_BASE=${shellQuote(base)}`,
+			webhook ? `export CODE_REVIEW_AMP_WEBHOOK_URL=${shellQuote(webhook)}` : 'unset CODE_REVIEW_AMP_WEBHOOK_URL',
+			ownerId ? `export CODE_REVIEW_OWNER_ID=${shellQuote(ownerId)}` : 'unset CODE_REVIEW_OWNER_ID',
+			ownerEmail ? `export CODE_REVIEW_OWNER_EMAIL=${shellQuote(ownerEmail)}` : 'unset CODE_REVIEW_OWNER_EMAIL',
+			`export CODE_REVIEW_PLUGIN_VERSION=${PLUGIN_VERSION}`,
 			// Loopback only: the server has no authentication of its own, and the portal reaches it there.
 			`exec ${shellQuote(bundle.server)} --host 127.0.0.1 --dist ${shellQuote(bundle.dist)}`,
 			'',
@@ -662,7 +662,7 @@ export default async function (amp: PluginAPI) {
 		}
 	}
 
-	/** Start (or reuse) the Prologue service and open it in the Portal pane. Returns a status line. */
+	/** Start (or reuse) the Code Review service and open it in the Portal pane. Returns a status line. */
 	async function startReview(ui: PluginUI, options: { base?: string; askBase?: boolean } = {}): Promise<string> {
 		const repo = await findRepo(ui)
 		if (!repo) return 'No repository selected.'
@@ -688,7 +688,7 @@ export default async function (amp: PluginAPI) {
 		if (!(await prepareBase(ui, repo, base))) return `Base ref ${base} is not available.`
 
 		const url = await startServer(ui, repo, base, bundle)
-		if (!url) return 'Code Review failed to start; see `amp orb service logs prologue`.'
+		if (!url) return 'Code Review failed to start; see `amp orb service logs code-review`.'
 		await openPortal(ui, url)
 		return `${notice ? `${notice}\n` : ''}Code Review ${bundle.label} is reviewing ${repo} against ${base} at ${url} (opened in the Portal pane).`
 	}
@@ -720,7 +720,7 @@ export default async function (amp: PluginAPI) {
 	)
 
 	amp.registerTool({
-		name: 'prologue_start_review',
+		name: 'code_review_start',
 		title: 'Start Code Review',
 		description:
 			'Start (or reuse) the Code Review web UI for this orb’s repository and open it in the user’s Portal pane. Use when the user asks to review changes in Code Review.',
@@ -730,7 +730,7 @@ export default async function (amp: PluginAPI) {
 				base: {
 					type: 'string',
 					description:
-						'Base ref to review against, such as origin/main. Omit to use the remembered base for this project, else PROLOGUE_DEFAULT_BASE (otherwise the user is asked the first time).',
+						'Base ref to review against, such as origin/main. Omit to use the remembered base for this project, else CODE_REVIEW_DEFAULT_BASE (otherwise the user is asked the first time).',
 				},
 			},
 		},
@@ -755,7 +755,7 @@ export default async function (amp: PluginAPI) {
 	}
 
 	/**
-	 * The remembered base, else PROLOGUE_DEFAULT_BASE, else origin's default branch. Local refs only;
+	 * The remembered base, else CODE_REVIEW_DEFAULT_BASE, else origin's default branch. Local refs only;
 	 * never fetches or asks, so a base that isn't fetched yet (shallow orb checkouts often lack
 	 * origin/production) falls through to the next candidate until Start Review fetches it.
 	 */
@@ -874,7 +874,7 @@ export default async function (amp: PluginAPI) {
 		const entry = pending.get(thread.id)
 		const repo = entry?.repo ?? (await loadSettings()).service?.repo
 		if (!entry || !repo) return
-		const shown = await run('prologue', ['show', '--json'], repo, 30_000)
+		const shown = await run('code-review', ['show', '--json'], repo, 30_000)
 		if (shown.code !== 0) return
 		try {
 			const data = JSON.parse(shown.stdout) as {
@@ -892,14 +892,14 @@ export default async function (amp: PluginAPI) {
 		}
 	}
 
-	/** The bundled CLI next to the running server, else `prologue` on PATH (linked to the bundle). */
+	/** The bundled CLI next to the running server, else `code-review` on PATH (linked to the bundle). */
 	async function cliPath(): Promise<string> {
 		const server = (await loadSettings()).service?.server
-		const bundled = server ? join(dirname(server), 'prologue') : undefined
-		return bundled && existsSync(bundled) ? bundled : 'prologue'
+		const bundled = server ? join(dirname(server), 'code-review') : undefined
+		return bundled && existsSync(bundled) ? bundled : 'code-review'
 	}
 
-	/** Tell Prologue the message landed, so it stops reverting the sent comments. */
+	/** Tell Code Review the message landed, so it stops reverting the sent comments. */
 	async function confirmSend(sendId: string, repo: string): Promise<string> {
 		const result = await run(await cliPath(), ['confirm-send', sendId], repo, 15_000)
 		const output = (result.stdout + result.stderr).trim().replace(/\s+/g, ' ').slice(0, 300)
@@ -947,7 +947,7 @@ export default async function (amp: PluginAPI) {
 						.map((id) => Number(String(id).replace(/^C/i, '')))
 						.filter((id) => Number.isInteger(id) && id > 0)
 					const count = ids.length || Math.max(0, Math.floor(Number(payload.count) || 0))
-					// Older Prologue releases send no sendId; those sends need no confirmation.
+					// Older Code Review releases send no sendId; those sends need no confirmation.
 					const sendId =
 						typeof payload.sendId === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(payload.sendId)
 							? payload.sendId
@@ -975,7 +975,7 @@ export default async function (amp: PluginAPI) {
 								// No steer: if the agent is mid-turn, this waits in the queue.
 								await thread.appendUserMessage({ type: 'user-message', content: reviewMessage(ids, count, repoNote) })
 							} catch (error) {
-								// Unconfirmed, Prologue reverts the comments after 60 s so they can be sent again.
+								// Unconfirmed, Code Review reverts the comments after 60 s so they can be sent again.
 								log(`${what}: appending to ${threadID} failed, not confirming: ${error instanceof Error ? error.message : error}`)
 								return
 							}
@@ -1012,7 +1012,7 @@ export default async function (amp: PluginAPI) {
 		})
 		.then((registration) => registration.url)
 		.catch((error) => {
-			amp.logger.log(`Prologue webhook unavailable; Send to Amp is disabled: ${error}`)
+			amp.logger.log(`Code Review webhook unavailable; Send to Amp is disabled: ${error}`)
 			return undefined
 		})
 

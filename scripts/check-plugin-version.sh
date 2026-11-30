@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Fail when amp-plugin/prologue or its skill, amp-plugin/skills/code-review,
+# Fail when amp-plugin/code-review or its skill, amp-plugin/skills/code-review,
 # changed since <base> but its PLUGIN_VERSION
-# did not go up. prologue-server offers an update to any running plugin
+# did not go up. code-review-server offers an update to any running plugin
 # older than the one its release was built with, so a change without a bump
 # would never reach installed copies.
 #
@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 BASE="${1:-}"
-PLUGIN=amp-plugin/prologue
+PLUGIN=amp-plugin/code-review
 SKILL=amp-plugin/skills/code-review
 if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
   echo "No base commit to compare against; skipping the plugin version check."
@@ -26,7 +26,9 @@ fi
 version() {
   sed -n 's/^const PLUGIN_VERSION = \([0-9][0-9]*\).*/\1/p' | head -1
 }
-before="$(git show "$BASE:$PLUGIN/index.ts" 2>/dev/null | version)"
+# Before the rename to code-review, the plugin lived in amp-plugin/prologue.
+before="$({ git show "$BASE:$PLUGIN/index.ts" 2>/dev/null ||
+  git show "$BASE:amp-plugin/prologue/index.ts" 2>/dev/null || true; } | version)"
 after="$(version < "$PLUGIN/index.ts")"
 before="${before:-0}"
 

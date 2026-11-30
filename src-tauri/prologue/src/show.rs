@@ -1,4 +1,4 @@
-//! `prologue show`: a review's threads (roots with nested replies, states,
+//! `code-review show`: a review's threads (roots with nested replies, states,
 //! anchors, orphan flags) and the per-file hunk view.
 
 use prologue_core::diff::{self, DiffLine, DiffSpec, FileDiff, LineKind};

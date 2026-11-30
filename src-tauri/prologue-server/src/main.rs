@@ -49,14 +49,14 @@ use tower_http::compression::{CompressionLayer, CompressionLevel};
 use tower_http::services::ServeDir;
 
 #[derive(Parser)]
-#[command(about = "Headless Prologue: the review UI over HTTP")]
+#[command(name = "code-review-server", about = "Headless Code Review: the review UI over HTTP")]
 struct Cli {
     /// Git repository to review; the UI opens it on load.
-    #[arg(long, env = "PROLOGUE_REPO")]
+    #[arg(long, env = "CODE_REVIEW_REPO")]
     repo: PathBuf,
     /// Base ref the diff is computed against when the branch has no review
     /// yet (default: auto-detected, as in the app).
-    #[arg(long, env = "PROLOGUE_BASE")]
+    #[arg(long, env = "CODE_REVIEW_BASE")]
     base: Option<String>,
     /// Port to listen on.
     #[arg(long, env = "PORT", default_value_t = 8080)]
@@ -64,33 +64,33 @@ struct Cli {
     /// Address to bind. Loopback by default: the server has no
     /// authentication, so expose it through an authenticated proxy such as
     /// an Amp portal, which reaches loopback.
-    #[arg(long, env = "PROLOGUE_HOST", default_value = "127.0.0.1")]
+    #[arg(long, env = "CODE_REVIEW_HOST", default_value = "127.0.0.1")]
     host: String,
     /// The built frontend (`npm run build` output). Default: `dist` next to
     /// this binary (the release bundle's layout), else `./dist`.
-    #[arg(long, env = "PROLOGUE_DIST")]
+    #[arg(long, env = "CODE_REVIEW_DIST")]
     dist: Option<PathBuf>,
     /// Directory holding reviews.db (default: the app data directory the
-    /// `prologue` CLI reads, so the CLI works without `--db`).
-    #[arg(long, env = "PROLOGUE_DATA_DIR")]
+    /// `code-review` CLI reads, so the CLI works without `--db`).
+    #[arg(long, env = "CODE_REVIEW_DATA_DIR")]
     data_dir: Option<PathBuf>,
     /// Webhook that "Send to Amp" POSTs open comment ids to. A credential:
     /// only the server reads it, never the browser.
-    #[arg(long, env = "PROLOGUE_AMP_WEBHOOK_URL", hide_env_values = true)]
+    #[arg(long, env = "CODE_REVIEW_AMP_WEBHOOK_URL", hide_env_values = true)]
     amp_webhook_url: Option<String>,
     /// The Amp thread named in Send to Amp payloads.
     #[arg(long, env = "AMP_THREAD_ID", default_value = "")]
     amp_thread_id: String,
     /// `PLUGIN_VERSION` of the Amp plugin that started this server. Plugins
     /// from before version checks set none.
-    #[arg(long, env = "PROLOGUE_PLUGIN_VERSION")]
+    #[arg(long, env = "CODE_REVIEW_PLUGIN_VERSION")]
     plugin_version: Option<String>,
     /// Amp user id of the thread's owner, who may edit and delete anyone's
     /// comments (everyone else only their own).
-    #[arg(long, env = "PROLOGUE_OWNER_ID")]
+    #[arg(long, env = "CODE_REVIEW_OWNER_ID")]
     owner_id: Option<String>,
     /// The owner's email, matched case-insensitively when no owner id is set.
-    #[arg(long, env = "PROLOGUE_OWNER_EMAIL")]
+    #[arg(long, env = "CODE_REVIEW_OWNER_EMAIL")]
     owner_email: Option<String>,
 }
 
@@ -625,7 +625,7 @@ fn run_command(
             ok(listed)
         }
         // "I pasted it": the manual fallback reached the thread, so the
-        // send counts as confirmed, exactly as `prologue confirm-send`.
+        // send counts as confirmed, exactly as `code-review confirm-send`.
         "confirm_amp_send" => {
             let send_id: String = a.get("sendId")?;
             let conn = state.db.lock()?;
@@ -638,7 +638,7 @@ fn run_command(
         }
         "send_to_amp" => {
             let amp = state.amp.as_ref().ok_or(
-                "Send to Amp is not configured (set PROLOGUE_AMP_WEBHOOK_URL on the server)",
+                "Send to Amp is not configured (set CODE_REVIEW_AMP_WEBHOOK_URL on the server)",
             )?;
             let repo: String = a.get("repoPath")?;
             let base: String = a.get("base")?;
@@ -656,8 +656,8 @@ fn run_command(
         }
         "install_cli" => Err(Failure::Command(
             "Installing the command line tool is only available in the Mac app. \
-                 In web mode, build it with `cargo build --release -p prologue` and put \
-                 target/release/prologue on PATH."
+                 In web mode, the Code Review plugin links it into ~/.local/bin as \
+                 code-review."
                 .to_owned(),
         )),
         _ => Err(Failure::Unknown(format!("Unknown command: {command}"))),
@@ -812,7 +812,7 @@ fn router(state: Arc<AppState>, dist: &std::path::Path) -> Router {
 }
 
 fn build_state(cli: &Cli) -> Result<Arc<AppState>, String> {
-    // Canonical, so the stored repo_path matches what the `prologue` CLI
+    // Canonical, so the stored repo_path matches what the `code-review` CLI
     // resolves from a working directory inside the repo.
     let repo_path = std::fs::canonicalize(&cli.repo)
         .map_err(|e| format!("Cannot open {}: {e}", cli.repo.display()))?
@@ -840,7 +840,7 @@ fn build_state(cli: &Cli) -> Result<Arc<AppState>, String> {
     let (events_tx, _) = broadcast::channel(64);
     let amp = cli.amp_webhook_url.as_ref().filter(|u| !u.is_empty()).map(|url| {
         if cli.amp_thread_id.is_empty() {
-            eprintln!("prologue-server: warning: Send to Amp is on but AMP_THREAD_ID is unset");
+            eprintln!("code-review-server: warning: Send to Amp is on but AMP_THREAD_ID is unset");
         }
         amp::AmpSink::new(url.clone(), cli.amp_thread_id.clone())
     });
@@ -881,7 +881,7 @@ fn build_state(cli: &Cli) -> Result<Arc<AppState>, String> {
         move || emitter.emit(events::COMMENTS_CHANGED, Value::Null),
     )?;
     eprintln!(
-        "prologue-server: reviews database {}",
+        "code-review-server: reviews database {}",
         data_dir.join("reviews.db").display()
     );
     Ok(state)
@@ -893,14 +893,14 @@ async fn main() {
     let state = match build_state(&cli) {
         Ok(state) => state,
         Err(e) => {
-            eprintln!("prologue-server: {e}");
+            eprintln!("code-review-server: {e}");
             std::process::exit(1);
         }
     };
     let dist = cli.dist_dir();
     if !dist.join("index.html").is_file() {
         eprintln!(
-            "prologue-server: warning: no index.html in {} — run `npm run build` first",
+            "code-review-server: warning: no index.html in {} — run `npm run build` first",
             dist.display()
         );
     }
@@ -908,18 +908,18 @@ async fn main() {
     let listener = match tokio::net::TcpListener::bind(&addr).await {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("prologue-server: cannot listen on {addr}: {e}");
+            eprintln!("code-review-server: cannot listen on {addr}: {e}");
             std::process::exit(1);
         }
     };
     eprintln!(
-        "prologue-server: reviewing {} on http://{addr}",
+        "code-review-server: reviewing {} on http://{addr}",
         state.config.repo_path
     );
     // No graceful shutdown: open SSE streams would hold it forever, and
     // every write is already committed per request.
     if let Err(e) = axum::serve(listener, router(state, &dist)).await {
-        eprintln!("prologue-server: {e}");
+        eprintln!("code-review-server: {e}");
         std::process::exit(1);
     }
 }

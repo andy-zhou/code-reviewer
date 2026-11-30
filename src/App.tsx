@@ -360,7 +360,7 @@ function App() {
       {serverUpdated && (
         <div className="update-banner plugin-update-banner" role="status">
           <span className="update-banner-text">
-            Prologue was updated. Reload to use the new version.
+            Code Review was updated. Reload to use the new version.
           </span>
           <button
             className="refresh-button"

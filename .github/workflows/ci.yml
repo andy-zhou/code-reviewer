@@ -3,9 +3,9 @@
 # tagged main-<short sha>, and the previous main-* prerelease is deleted, so
 # exactly one main build is on the releases page at a time.
 #
-# Each main build gets its own tag because the Amp Prologue plugin
-# (amp-plugin/prologue), when PROLOGUE_CHANNEL=main, takes the newest release
-# that has prologue-web-x86_64-linux.tar.gz and caches it by tag name: a tag
+# Each main build gets its own tag because the Amp Code Review plugin
+# (amp-plugin/code-review), when CODE_REVIEW_CHANNEL=main, takes the newest release
+# that has code-review-web-x86_64-linux.tar.gz and caches it by tag name: a tag
 # that moved would never be downloaded again. Without that setting the plugin
 # ignores main-* builds. The release is never "latest", so the Mac updater's
 # latest.json is unaffected, and a later v* release is newer, so the plugin
@@ -91,13 +91,13 @@ jobs:
     permissions:
       contents: write
     env:
-      ASSET: prologue-web-x86_64-linux.tar.gz
+      ASSET: code-review-web-x86_64-linux.tar.gz
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: prologue-web-x86_64-linux.tar.gz
+          name: code-review-web-x86_64-linux.tar.gz
 
       # Publish the new build before pruning the old one, so the plugin
       # always finds a main build. Tags created with GITHUB_TOKEN start no
@@ -112,7 +112,7 @@ jobs:
           else
             gh release create "$tag" "$ASSET" "$ASSET.sha256" --target "$GITHUB_SHA" \
               --prerelease --latest=false \
-              --title "Prologue main ($tag)" \
+              --title "Code Review main ($tag)" \
               --notes "Linux web-mode bundle built from main at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Replaced by the next main build."
           fi
           echo "TAG=$tag" >> "$GITHUB_ENV"

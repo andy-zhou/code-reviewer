@@ -637,7 +637,7 @@ fn run_amp(
             .args(["--model", AMP_GUIDE_MODEL, "--effort", GUIDE_EFFORT])
             .arg("--settings-file")
             .arg(&settings)
-            .args(["--title", "Prologue review guide"])
+            .args(["--title", "Code Review guide"])
             // As with Claude Code: keep the surrounding project's AGENTS.md
             // out of the run.
             .current_dir(std::env::temp_dir());
